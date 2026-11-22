@@ -36,10 +36,17 @@ export function useCoach() {
  * a relationship is the coach having done something for them: a membership
  * row, an assigned routine, or an active nutrition plan. Every coaching
  * surface gates on this, so a self-serve user never sees an empty one.
+ *
+ * A plan the client made themselves with AI (source 'ai') proves nothing about
+ * a coach, so it doesn't count.
  */
 export function useHasCoach(): boolean {
   const { assignedRoutines } = useRoutines();
   const { membership } = useMembership();
   const { plan } = useNutritionPlan();
-  return membership != null || assignedRoutines.length > 0 || plan != null;
+  return (
+    membership != null ||
+    assignedRoutines.length > 0 ||
+    (plan != null && plan.source !== "ai")
+  );
 }

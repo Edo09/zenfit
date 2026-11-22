@@ -1,20 +1,29 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
 
-import { CapsLabel, Card, DisplayText, SegmentedControl } from "@/src/components/ui";
-import { Icon, type IconName } from "@/src/components/ui/icon";
+import {
+  DisplayText,
+  PlateBar,
+  ProgressBar,
+  Section,
+  SegmentedControl,
+} from "@/src/components/ui";
+import { Icon } from "@/src/components/ui/icon";
+import { PlanSourceChip } from "@/src/components/nutrition/plan-source-chip";
 import { PressableScale } from "@/src/lib/motion";
 import { useColors } from "@/src/theme/colors";
 import { Text, View } from "@/src/tw";
 import type {
   NutritionPlanMeal,
   NutritionPlanOption,
+  NutritionPlanTarget,
   NutritionPlanWithDetails,
-  PlanMealType,
 } from "@/src/types/database";
+import { capitalize } from "@/src/utils/text";
 import {
   appliesOn,
   formatRange,
+  planWeek,
   targetFor,
   visibleItems,
   visibleMeals,
@@ -27,12 +36,25 @@ type Props = {
   autoDay: ResolvedDay;
   overridden: boolean;
   onSelectDay: (day: ResolvedDay | null) => void;
-  onRegister: (meal: NutritionPlanMeal, option: NutritionPlanOption) => void;
+  /** Log an option to the diary. Left out for a preview, which has nothing to log against. */
+  onRegister?: (meal: NutritionPlanMeal, option: NutritionPlanOption) => void;
+  /** The small line under the day toggle; defaults to where the day came from. */
+  dayHint?: string;
 };
 
-// Read-only render of the coach's protocol. Two filters run at once: applies_to
-// hides whole slots, and each food's own day_type hides individual lines — which
-// together are what "carb cycling" means in the client's hands.
+/** Midpoint of a coach range (either bound may be missing). */
+function mid(a: number | null, b: number | null): number | null {
+  if (a != null && b != null) return (a + b) / 2;
+  return a ?? b;
+}
+
+/**
+ * Read-only render of the coach's protocol, laid out like the diary: a heavy
+ * rule opens each meal, food rows are flush, and nothing is boxed. Two filters
+ * run at once: applies_to hides whole slots, and each food's own day_type hides
+ * individual lines, which together are what "carb cycling" means in the
+ * client's hands.
+ */
 export function NutritionPlanView({
   plan,
   day,
@@ -40,48 +62,39 @@ export function NutritionPlanView({
   overridden,
   onSelectDay,
   onRegister,
+  dayHint,
 }: Props) {
   const { t } = useTranslation();
-  const colors = useColors();
 
   const target = targetFor(plan, day);
   const meals = visibleMeals(plan, day);
-
-  const kcal = target ? formatRange(target.kcal_min, target.kcal_max) : null;
-  const protein = target
-    ? formatRange(target.protein_min_g, target.protein_max_g)
-    : null;
-  const carbs = target ? formatRange(target.carbs_min_g, target.carbs_max_g) : null;
-  const fat = target ? formatRange(target.fat_min_g, target.fat_max_g) : null;
-  const hasTarget = kcal != null || protein != null || carbs != null || fat != null;
+  const week = planWeek(plan.start_date, plan.duration_weeks);
 
   return (
-    <View className="gap-3">
-      {/* Plan header */}
-      <Card className="gap-2">
-        <View className="flex-row items-center gap-2.5">
-          <View className="h-9 w-9 items-center justify-center rounded-2xl bg-brand-primary-soft">
-            <Icon name="apple" size={17} color={colors.brandPrimaryDark} />
-          </View>
-          <DisplayText size={17} className="flex-1" numberOfLines={2}>
-            {plan.name}
-          </DisplayText>
-          <View className="flex-row items-center gap-1.5 rounded-full bg-brand-primary px-2.5 py-1">
-            <Icon name="award" size={12} color={colors.onAccent} />
-            <Text className="text-xs font-semibold text-on-accent">
-              {t("coach.badge")}
-            </Text>
-          </View>
-        </View>
+    <View>
+      {/* Plan header: name, what it is for, who assigned it, where you are in it */}
+      <View className="gap-2 pb-5">
+        <DisplayText size={24} numberOfLines={3}>
+          {plan.name}
+        </DisplayText>
         {plan.focus != null && (
-          <Text className="text-sm text-content-secondary">{plan.focus}</Text>
+          <Text className="text-base text-content-secondary">{plan.focus}</Text>
         )}
-      </Card>
+        <View className="flex-row items-center gap-3 pt-1">
+          <PlanSourceChip source={plan.source} />
+          {week != null && (
+            <Text className="text-sm font-semibold text-content-tertiary">
+              {t("program.weekOfTotal", { n: week.current, total: week.total })}
+            </Text>
+          )}
+        </View>
+        {week != null && <ProgressBar value={week.current / week.total} height={6} />}
+      </View>
 
       {/* Day-type control. Only shown when the plan actually cycles — otherwise
           there is only one kind of day and the toggle would be a lie. */}
       {plan.day_cycling && (
-        <View className="gap-1.5">
+        <View className="gap-1.5 pb-6">
           <SegmentedControl
             segments={[
               { key: "training", label: t("nutritionPlan.trainingDay") },
@@ -93,106 +106,129 @@ export function NutritionPlanView({
             onChange={(k) => onSelectDay(k === autoDay ? null : (k as ResolvedDay))}
           />
           <Text className="text-xs text-content-tertiary">
-            {overridden
-              ? t("nutritionPlan.overridden")
-              : t("nutritionPlan.autoFromRoutines")}
+            {dayHint ??
+              (overridden
+                ? t("nutritionPlan.overridden")
+                : plan.source === "ai"
+                  ? t("aiNutrition.autoFromYourRoutines")
+                  : t("nutritionPlan.autoFromRoutines"))}
           </Text>
         </View>
       )}
 
-      {/* Today's macro target — the only numbers the coach wrote. */}
-      {hasTarget && (
-        <Card className="gap-1.5">
-          <CapsLabel size={9.5} className="text-content-muted">
-            {t("nutritionPlan.targetTitle")}
-          </CapsLabel>
-          {kcal != null && (
-            <View className="flex-row items-baseline gap-1.5">
-              <DisplayText size={26} weight="extrabold" tabular>
-                {kcal}
-              </DisplayText>
-              <Text className="text-sm text-content-tertiary">
-                {t("nutritionPlan.kcal")}
-              </Text>
-            </View>
-          )}
-          <View className="flex-row flex-wrap gap-x-4 gap-y-1">
-            {protein != null && (
-              <MacroBit
-                label={t("nutritionPlan.protein")}
-                value={protein}
-                color={colors.macroProtein}
-              />
-            )}
-            {carbs != null && (
-              <MacroBit
-                label={t("nutritionPlan.carbs")}
-                value={carbs}
-                color={colors.macroCarbs}
-              />
-            )}
-            {fat != null && (
-              <MacroBit
-                label={t("nutritionPlan.fat")}
-                value={fat}
-                color={colors.macroFat}
-              />
-            )}
-          </View>
-        </Card>
-      )}
+      {target != null && <TargetBlock target={target} />}
 
-      {meals.map((meal) => (
-        <MealCard
-          key={meal.id}
-          meal={meal}
-          day={day}
-          cycling={plan.day_cycling}
-          onRegister={(option) => onRegister(meal, option)}
-        />
-      ))}
+      <View className="mt-8 gap-8">
+        {meals.map((meal) => (
+          <MealBlock
+            key={meal.id}
+            meal={meal}
+            day={day}
+            cycling={plan.day_cycling}
+            onRegister={onRegister != null ? (option) => onRegister(meal, option) : undefined}
+          />
+        ))}
+      </View>
 
       {plan.notes != null && (
-        <Card className="gap-1.5">
-          <CapsLabel size={9.5} className="text-content-muted">
-            {t("nutritionPlan.coachNotes")}
-          </CapsLabel>
-          <Text className="text-sm text-content-secondary">{plan.notes}</Text>
-        </Card>
+        <Section className="mt-8">
+          <DisplayText size={17}>
+            {plan.source === "ai" ? t("aiNutrition.planNotes") : t("nutritionPlan.coachNotes")}
+          </DisplayText>
+          <Text className="text-base leading-6 text-content-secondary">{plan.notes}</Text>
+        </Section>
       )}
     </View>
   );
 }
 
-function MacroBit({
-  label,
-  value,
-  color,
-}: {
-  label: string;
-  value: string;
-  color: string;
-}) {
+/**
+ * Today's macro target, the only numbers the coach wrote: the calorie range
+ * big, then one bar showing how the day is split between protein, carbs and
+ * fat (from the middle of each range, in kcal), then the ranges themselves.
+ * Same shape as the diary's summary, so the plan reads as "the day you are
+ * aiming for" next to "the day you have had".
+ */
+function TargetBlock({ target }: { target: NutritionPlanTarget }) {
+  const { t } = useTranslation();
+  const colors = useColors();
+
+  const kcal = formatRange(target.kcal_min, target.kcal_max);
+  const protein = formatRange(target.protein_min_g, target.protein_max_g);
+  const carbs = formatRange(target.carbs_min_g, target.carbs_max_g);
+  const fat = formatRange(target.fat_min_g, target.fat_max_g);
+  if (kcal == null && protein == null && carbs == null && fat == null) return null;
+
+  const p = mid(target.protein_min_g, target.protein_max_g);
+  const c = mid(target.carbs_min_g, target.carbs_max_g);
+  const f = mid(target.fat_min_g, target.fat_max_g);
+  const split =
+    p != null && c != null && f != null
+      ? [
+          { value: p * 4, color: colors.macroProtein },
+          { value: c * 4, color: colors.macroCarbs },
+          { value: f * 9, color: colors.macroFat },
+        ]
+      : null;
+  const splitTotal = split?.reduce((sum, s) => sum + s.value, 0) ?? 0;
+
+  const columns = [
+    { key: "protein", label: t("meals.proteinName"), range: protein, color: colors.macroProtein },
+    { key: "carbs", label: t("meals.carbsName"), range: carbs, color: colors.macroCarbs },
+    { key: "fat", label: t("meals.fatName"), range: fat, color: colors.macroFat },
+  ].filter((col) => col.range != null);
+
   return (
-    <Text className="text-sm" style={{ fontVariant: ["tabular-nums"] }}>
-      <Text className="font-bold" style={{ color }}>
-        {label}{" "}
+    <View className="gap-1">
+      <Text className="text-sm font-bold text-content-secondary">
+        {t("nutritionPlan.targetTitle")}
       </Text>
-      <Text className="text-content-secondary">{value} g</Text>
-    </Text>
+      {kcal != null && (
+        <View className="flex-row items-baseline gap-2">
+          <DisplayText size={46} tabular numberOfLines={1} adjustsFontSizeToFit>
+            {kcal}
+          </DisplayText>
+          <Text className="text-base font-medium text-content-secondary">
+            {t("nutritionPlan.kcal")}
+          </Text>
+        </View>
+      )}
+      {split != null && (
+        <View className="mt-3">
+          <PlateBar segments={split} total={splitTotal} />
+        </View>
+      )}
+      {columns.length > 0 && (
+        <View className="mt-4 flex-row gap-3">
+          {columns.map((col) => (
+            <View key={col.key} className="flex-1 gap-0.5">
+              <View className="flex-row items-center gap-1.5">
+                <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: col.color }} />
+                <Text className="text-sm text-content-secondary" numberOfLines={1}>
+                  {col.label}
+                </Text>
+              </View>
+              <View className="flex-row items-baseline gap-1">
+                <DisplayText size={18} tabular>
+                  {col.range}
+                </DisplayText>
+                <Text className="text-xs text-content-tertiary">g</Text>
+              </View>
+            </View>
+          ))}
+        </View>
+      )}
+    </View>
   );
 }
 
-const MEAL_ICON: Record<PlanMealType, IconName> = {
-  breakfast: "sunrise",
-  lunch: "utensils",
-  dinner: "moon",
-  snack: "coffee",
-  pre_workout: "zap",
-  post_workout: "dumbbell",
-};
-
-function MealCard({
+/**
+ * One slot of the plan, laid out like a food label: a heavy rule, the slot
+ * name with its time, then each rotation option as hairline-separated foods
+ * with a quiet "log it" row. The rule's weight marks where one meal ends and
+ * the next begins, so there are no boxes.
+ */
+function MealBlock({
   meal,
   day,
   cycling,
@@ -201,91 +237,99 @@ function MealCard({
   meal: NutritionPlanMeal;
   day: ResolvedDay;
   cycling: boolean;
-  onRegister: (option: NutritionPlanOption) => void;
+  onRegister?: (option: NutritionPlanOption) => void;
 }) {
   const { t } = useTranslation();
   const colors = useColors();
   const applies = !cycling || appliesOn(meal.applies_to, day);
-  const title = meal.label ?? t(`meals.${meal.meal_type as "breakfast"}`, meal.meal_type);
+  const title = capitalize(meal.label ?? t(`meals.${meal.meal_type as "breakfast"}`, meal.meal_type));
+  const hairline = { borderTopWidth: 1, borderTopColor: colors.border } as const;
 
   return (
-    <Card className="gap-2.5">
-      <View className="flex-row items-center gap-2.5">
-        <Icon name={MEAL_ICON[meal.meal_type]} size={16} color={colors.contentTertiary} />
-        <DisplayText size={16} className="flex-1" numberOfLines={1}>
-          {title}
-        </DisplayText>
+    <View>
+      <View style={{ height: 3, backgroundColor: colors.contentPrimary, borderRadius: 2 }} />
+
+      <View className="flex-row items-start justify-between gap-3 pb-1 pt-3">
+        <View className="flex-1 gap-0.5">
+          <DisplayText size={21} numberOfLines={2}>
+            {title}
+          </DisplayText>
+          {meal.time_hint != null && (
+            <Text className="text-sm text-content-tertiary">{meal.time_hint}</Text>
+          )}
+        </View>
         {meal.is_optional && (
-          <View className="rounded-full bg-info-soft px-2.5 py-1">
-            <Text className="text-xs font-semibold text-info">
-              {t("nutritionPlan.optional")}
-            </Text>
+          <View className="mt-1 rounded-full bg-info-soft px-2.5 py-1">
+            <Text className="text-xs font-bold text-info">{t("nutritionPlan.optional")}</Text>
           </View>
         )}
       </View>
 
-      {meal.time_hint != null && (
-        <Text className="text-xs text-content-tertiary">{meal.time_hint}</Text>
-      )}
-
       {!applies ? (
         // The slot is gated off today — but its note is the substitution the
         // client still needs, so it surfaces instead of the slot vanishing.
-        <View className="rounded-2xl bg-warning-soft p-3">
-          <Text className="text-xs font-semibold text-warning">
+        <View className="mt-3 gap-1 rounded-2xl bg-warning-soft p-3.5">
+          <Text className="text-sm font-bold text-warning">
             {t("nutritionPlan.slotHiddenToday")}
           </Text>
           {meal.notes != null && (
-            <Text className="mt-1 text-sm text-content-secondary">{meal.notes}</Text>
+            <Text className="text-sm text-content-secondary">{meal.notes}</Text>
           )}
         </View>
       ) : (
         <>
-          {meal.nutrition_plan_options.map((option) => {
+          {meal.nutrition_plan_options.map((option, index) => {
             const foods = cycling
               ? visibleItems(option, day)
               : option.nutrition_plan_option_items;
             if (foods.length === 0) return null;
             return (
-              <View
-                key={option.id}
-                className="rounded-2xl bg-surface-sunken p-3 gap-1.5"
-              >
+              <View key={option.id} className={index > 0 ? "mt-4" : "mt-1"}>
                 {option.label != null && (
-                  <CapsLabel size={9.5} className="text-content-muted">
+                  <Text className="pb-1 pt-2 text-sm font-bold text-content-secondary">
                     {option.label}
-                  </CapsLabel>
+                  </Text>
                 )}
                 {foods.map((food) => (
-                  <Text key={food.id} className="text-sm text-content-secondary">
-                    · {food.name}
-                  </Text>
+                  <View key={food.id} className="py-2.5" style={hairline}>
+                    <Text className="text-base text-content-primary">{food.name}</Text>
+                  </View>
                 ))}
                 {option.notes != null && (
-                  <Text className="text-xs text-content-tertiary">{option.notes}</Text>
+                  <Text className="pb-1 pt-2 text-sm text-content-tertiary">{option.notes}</Text>
                 )}
-                {/* Straight into the camera estimator: the coach prescribes the
-                    food, every number comes from the client's photo. */}
-                <PressableScale
-                  haptic
-                  onPress={() => onRegister(option)}
-                  accessibilityRole="button"
-                  accessibilityLabel={t("nutritionPlan.register")}
-                  className="mt-1 flex-row items-center justify-center gap-1.5 rounded-2xl bg-brand-primary-soft py-2.5"
-                >
-                  <Icon name="camera" size={15} color={colors.brandPrimaryDark} />
-                  <Text className="text-xs font-semibold text-brand-primary-dark">
-                    {t("nutritionPlan.register")}
-                  </Text>
-                </PressableScale>
+                {/* Straight into the camera estimator: the plan names the food,
+                    every number comes from the client's photo. A preview has
+                    nothing to log against, so it gets no row. */}
+                {onRegister != null && (
+                  <PressableScale
+                    haptic
+                    scaleTo={0.98}
+                    onPress={() => onRegister(option)}
+                    accessibilityRole="button"
+                    accessibilityLabel={t("nutritionPlan.register")}
+                    className="flex-row items-center gap-3 py-3"
+                    style={hairline}
+                  >
+                    <View
+                      className="h-9 w-9 items-center justify-center rounded-full"
+                      style={{ backgroundColor: colors.brandPrimarySoft }}
+                    >
+                      <Icon name="camera" size={16} color={colors.brandPrimaryDark} />
+                    </View>
+                    <Text className="text-base font-bold text-brand-primary-dark">
+                      {t("nutritionPlan.register")}
+                    </Text>
+                  </PressableScale>
+                )}
               </View>
             );
           })}
           {meal.notes != null && (
-            <Text className="text-xs text-content-tertiary">{meal.notes}</Text>
+            <Text className="pt-2 text-sm text-content-tertiary">{meal.notes}</Text>
           )}
         </>
       )}
-    </Card>
+    </View>
   );
 }

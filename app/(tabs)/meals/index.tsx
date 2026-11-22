@@ -5,6 +5,8 @@ import { useTranslation } from "react-i18next";
 import { RefreshControl } from "react-native";
 
 import { DiaryEntry, DiarySlot } from "@/src/components/diary-slot";
+import { AiPlanActions } from "@/src/components/nutrition/ai-plan-actions";
+import { AiPlanEmpty } from "@/src/components/nutrition/ai-plan-empty";
 import { NutritionPlanView } from "@/src/components/nutrition/nutrition-plan-view";
 import { SupplementStackView } from "@/src/components/nutrition/supplement-stack-view";
 import {
@@ -26,11 +28,13 @@ import {
 } from "@/src/components/ui";
 import { useAuth } from "@/src/hooks/use-auth";
 import { useMeals } from "@/src/hooks/use-meals";
+import { useDeleteMyNutritionPlan } from "@/src/hooks/use-my-nutrition-plan";
 import { useNutritionPlan } from "@/src/hooks/use-nutrition-plan";
 import { useProfile } from "@/src/hooks/use-profile";
 import { useRefreshOnFocus } from "@/src/hooks/use-refresh-on-focus";
 import { useSupplementPlan } from "@/src/hooks/use-supplement-plan";
 import { PressableScale, slideEnter } from "@/src/lib/motion";
+import { useIsOnline } from "@/src/lib/online";
 import { useColors } from "@/src/theme/colors";
 import { Pressable, ScrollView, Text, View } from "@/src/tw";
 import { AnimatedView } from "@/src/tw/animated";
@@ -53,21 +57,27 @@ import { mealTypeToDiarySlot, visibleItems } from "@/src/utils/nutrition-plan";
 type Pane = "plan" | "supplements" | "diary";
 
 /**
- * The Nutrición tab. One pane for a self-serve client — their diary, exactly as
- * it always was — and up to three once a coach assigns something:
+ * The Nutrición tab. Up to three panes:
  *
- *   Plan        — the coach's protocol for today's day type
+ *   Plan        — the day's meals and targets: the coach's protocol, or a plan
+ *                 the client made themselves with AI. With neither, it is the
+ *                 invitation to make one.
  *   Suplementos — the coach's stack, assigned SEPARATELY (a client may have
- *                 either, both, or neither)
+ *                 either, both, or neither); only there when there is one
  *   Diario      — the client's own log
  *
- * The segmented control only appears when there's a second pane to switch to,
- * and a pane is never offered with nothing behind it.
+ * The Plan pane is always one tap away, but the diary stays the pane people
+ * land on until there is a plan or a stack to read, so the invitation never
+ * gets in the way of the daily job.
  */
 export default function NutritionScreen() {
   const { t } = useTranslation();
+  const toast = useToast();
+  const online = useIsOnline();
   const plan = useNutritionPlan();
   const supplements = useSupplementPlan();
+  const removePlan = useDeleteMyNutritionPlan();
+  const [confirmRemove, setConfirmRemove] = useState(false);
   useRefreshOnFocus(plan.refresh);
   useRefreshOnFocus(supplements.refresh);
 
@@ -75,17 +85,30 @@ export default function NutritionScreen() {
   const hasSupplements = supplements.plan != null;
 
   // Seeded from what exists; after the first tap the client's choice wins, so a
-  // refetch can't yank the pane out from under them. Clamped to the panes that
-  // are actually available — a plan the coach archives mid-session falls back
-  // to the diary rather than rendering an empty screen.
+  // refetch can't yank the pane out from under them. A stack the coach removes
+  // mid-session falls back to the default rather than an empty screen.
   const [pane, setPane] = useState<Pane | null>(null);
   const available: Pane[] = [
-    ...(hasPlan ? (["plan"] as const) : []),
+    "plan",
     ...(hasSupplements ? (["supplements"] as const) : []),
     "diary",
   ];
+  const preferred: Pane = hasPlan ? "plan" : hasSupplements ? "supplements" : "diary";
   const resolvedPane: Pane =
-    pane != null && available.includes(pane) ? pane : available[0];
+    pane != null && available.includes(pane) ? pane : preferred;
+
+  const openBuilder = () => router.push("/(tabs)/meals/ai-plan");
+
+  const handleRemove = async () => {
+    setConfirmRemove(false);
+    if (plan.plan == null) return;
+    try {
+      await removePlan.mutateAsync(plan.plan.id);
+      toast.show({ type: "success", message: t("aiNutrition.deleted") });
+    } catch {
+      toast.show({ type: "error", message: t("aiNutrition.deleteFailed") });
+    }
+  };
 
   // Hand the prescription to the existing add-food screen rather than writing a
   // macro-less row: plan foods carry no numbers, so the photo + AI estimator is
@@ -109,53 +132,65 @@ export default function NutritionScreen() {
   // Scrolls with the content: only the top navigation strip stays pinned.
   const header = (
     <>
-      <ScreenTitle
-        title={available.length > 1 ? t("nutritionPlan.tabTitle") : t("meals.diary")}
-      />
-      {available.length > 1 && (
-        <View className="pb-3">
-          <SegmentedControl
-            segments={available.map((key) => ({
-              key,
-              label: t(
-                key === "plan"
-                  ? "nutritionPlan.segmentPlan"
-                  : key === "supplements"
-                    ? "nutritionPlan.segmentSupplements"
-                    : "nutritionPlan.segmentDiary",
-              ),
-            }))}
-            value={resolvedPane}
-            onChange={(k) => setPane(k as Pane)}
-          />
-        </View>
-      )}
+      <ScreenTitle title={t("nutritionPlan.tabTitle")} />
+      <View className="pb-3">
+        <SegmentedControl
+          segments={available.map((key) => ({
+            key,
+            label: t(
+              key === "plan"
+                ? "nutritionPlan.segmentPlan"
+                : key === "supplements"
+                  ? "nutritionPlan.segmentSupplements"
+                  : "nutritionPlan.segmentDiary",
+            ),
+          }))}
+          value={resolvedPane}
+          onChange={(k) => setPane(k as Pane)}
+        />
+      </View>
     </>
   );
 
   return (
     <View className="flex-1 bg-brand-dark">
-      {resolvedPane === "plan" && plan.plan != null ? (
+      {resolvedPane === "plan" ? (
         <Screen
           refreshing={plan.refreshing}
           onRefresh={plan.refresh}
-          contentContainerClassName="px-5 pt-0 pb-32 gap-3"
+          contentContainerClassName="px-5 pt-0 pb-32"
         >
           {header}
-          <NutritionPlanView
-            plan={plan.plan}
-            day={plan.day}
-            autoDay={plan.autoDay}
-            overridden={plan.overridden}
-            onSelectDay={plan.setViewDay}
-            onRegister={registerOption}
-          />
+          {plan.plan != null ? (
+            <View>
+              <NutritionPlanView
+                plan={plan.plan}
+                day={plan.day}
+                autoDay={plan.autoDay}
+                overridden={plan.overridden}
+                onSelectDay={plan.setViewDay}
+                onRegister={registerOption}
+              />
+              {plan.plan.source === "ai" && (
+                <AiPlanActions
+                  onNewPlan={openBuilder}
+                  onDelete={() => setConfirmRemove(true)}
+                  busy={removePlan.isPending}
+                  offline={!online}
+                />
+              )}
+            </View>
+          ) : plan.loading ? (
+            <LoadingBlock />
+          ) : (
+            <AiPlanEmpty onCreate={openBuilder} />
+          )}
         </Screen>
       ) : resolvedPane === "supplements" && supplements.plan != null ? (
         <Screen
           refreshing={supplements.refreshing}
           onRefresh={supplements.refresh}
-          contentContainerClassName="px-5 pt-0 pb-32 gap-3"
+          contentContainerClassName="px-5 pt-0 pb-32"
         >
           {header}
           <SupplementStackView
@@ -167,6 +202,16 @@ export default function NutritionScreen() {
       ) : (
         <DiaryPane header={header} />
       )}
+
+      <ConfirmDialog
+        visible={confirmRemove}
+        title={t("aiNutrition.deleteTitle")}
+        message={t("aiNutrition.deleteBody")}
+        confirmLabel={t("common.delete")}
+        destructive
+        onConfirm={handleRemove}
+        onClose={() => setConfirmRemove(false)}
+      />
     </View>
   );
 }

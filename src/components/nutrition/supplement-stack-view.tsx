@@ -1,8 +1,8 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
 
-import { CapsLabel, Card, DisplayText } from "@/src/components/ui";
-import { Icon } from "@/src/components/ui/icon";
+import { DisplayText, Section } from "@/src/components/ui";
+import { CoachChip } from "@/src/components/nutrition/plan-source-chip";
 import { useColors } from "@/src/theme/colors";
 import { Text, View } from "@/src/tw";
 import type {
@@ -18,6 +18,12 @@ import {
 
 const TIERS: SupplementTier[] = ["base", "conditional", "optional"];
 
+/**
+ * The coach's supplement stack, laid out like a supplement-facts label: a
+ * heavy rule opens each tier, each product is a flush row with its dose as the
+ * big number, and the derived timing table closes it. Same grammar as the
+ * nutrition plan and the diary, no boxes.
+ */
 export function SupplementStackView({
   plan,
   day,
@@ -36,64 +42,63 @@ export function SupplementStackView({
     : plan.supplement_plan_items;
   // The "horario" table is derived, never stored — group by when it's taken.
   const schedule = supplementSchedule(items);
+  const hairline = { borderTopWidth: 1, borderTopColor: colors.border } as const;
 
   return (
-    <View className="gap-3">
-      <Card className="flex-row items-center gap-2.5">
-        <View className="h-9 w-9 items-center justify-center rounded-2xl bg-brand-primary-soft">
-          <Icon name="pill" size={17} color={colors.brandPrimaryDark} />
-        </View>
-        <DisplayText size={17} className="flex-1" numberOfLines={2}>
+    <View>
+      <View className="gap-2.5 pb-5">
+        <DisplayText size={24} numberOfLines={3}>
           {plan.name}
         </DisplayText>
-        <View className="flex-row items-center gap-1.5 rounded-full bg-brand-primary px-2.5 py-1">
-          <Icon name="award" size={12} color={colors.onAccent} />
-          <Text className="text-xs font-semibold text-on-accent">{t("coach.badge")}</Text>
-        </View>
-      </Card>
+        <CoachChip />
+      </View>
 
-      {TIERS.map((tier) => {
-        const rows = items.filter((i) => i.tier === tier);
-        if (rows.length === 0) return null;
-        return (
-          <Card key={tier} className="gap-2">
-            <View className="flex-row items-baseline gap-2">
-              <CapsLabel size={9.5} className="text-content-muted">
-                {t(`supplements.tier${cap(tier)}` as "supplements.tierBase")}
-              </CapsLabel>
-              <Text className="text-xs text-content-tertiary">
-                {t(`supplements.tier${cap(tier)}Hint` as "supplements.tierBaseHint")}
-              </Text>
+      <View className="gap-8">
+        {TIERS.map((tier) => {
+          const rows = items.filter((i) => i.tier === tier);
+          if (rows.length === 0) return null;
+          return (
+            <View key={tier}>
+              <View style={{ height: 3, backgroundColor: colors.contentPrimary, borderRadius: 2 }} />
+              <View className="flex-row items-baseline justify-between gap-3 pb-1 pt-3">
+                <DisplayText size={21}>
+                  {t(`supplements.tier${cap(tier)}` as "supplements.tierBase")}
+                </DisplayText>
+                <Text className="text-sm text-content-tertiary">
+                  {t(`supplements.tier${cap(tier)}Hint` as "supplements.tierBaseHint")}
+                </Text>
+              </View>
+              {rows.map((item) => (
+                <SupplementRow key={item.id} item={item} />
+              ))}
             </View>
-            {rows.map((item) => (
-              <SupplementRow key={item.id} item={item} />
+          );
+        })}
+
+        {schedule.length > 0 && (
+          <View>
+            <View style={{ height: 3, backgroundColor: colors.contentPrimary, borderRadius: 2 }} />
+            <DisplayText size={21} className="pb-1 pt-3">
+              {t("supplements.scheduleTitle")}
+            </DisplayText>
+            {schedule.map((group) => (
+              <View key={group.slot} className="flex-row gap-3 py-3" style={hairline}>
+                <Text className="w-28 text-sm font-bold text-content-secondary">
+                  {t(`supplements.timing_${group.slot}` as "supplements.timing_any")}
+                </Text>
+                <Text className="flex-1 text-sm text-content-primary">
+                  {group.items.map((i) => i.name).join(", ")}
+                </Text>
+              </View>
             ))}
-          </Card>
-        );
-      })}
-
-      {schedule.length > 0 && (
-        <Card className="gap-2">
-          <CapsLabel size={9.5} className="text-content-muted">
-            {t("supplements.scheduleTitle")}
-          </CapsLabel>
-          {schedule.map((group) => (
-            <View key={group.slot} className="flex-row gap-2">
-              <Text className="w-[104px] text-xs font-semibold text-content-secondary">
-                {t(`supplements.timing_${group.slot}` as "supplements.timing_any")}
-              </Text>
-              <Text className="flex-1 text-xs text-content-tertiary">
-                {group.items.map((i) => i.name).join(" + ")}
-              </Text>
-            </View>
-          ))}
-        </Card>
-      )}
+          </View>
+        )}
+      </View>
 
       {plan.notes != null && (
-        <Card>
-          <Text className="text-sm text-content-secondary">{plan.notes}</Text>
-        </Card>
+        <Section className="mt-8">
+          <Text className="text-base leading-6 text-content-secondary">{plan.notes}</Text>
+        </Section>
       )}
     </View>
   );
@@ -101,23 +106,31 @@ export function SupplementStackView({
 
 function SupplementRow({ item }: { item: SupplementPlanItem }) {
   const { t } = useTranslation();
+  const colors = useColors();
+  const timing =
+    item.timing_note ??
+    (item.timing_slot !== "any"
+      ? t(`supplements.timing_${item.timing_slot}` as "supplements.timing_any")
+      : null);
   return (
-    <View className="rounded-2xl bg-surface-sunken p-3 gap-0.5">
-      <Text className="text-sm font-semibold text-content-primary">{item.name}</Text>
+    <View
+      className="flex-row items-start gap-3 py-3.5"
+      style={{ borderTopWidth: 1, borderTopColor: colors.border }}
+    >
+      <View className="flex-1 gap-0.5">
+        <Text className="text-base font-bold text-content-primary">{item.name}</Text>
+        {timing != null && <Text className="text-sm text-content-secondary">{timing}</Text>}
+        {item.purpose != null && (
+          <Text className="text-sm text-content-tertiary">{item.purpose}</Text>
+        )}
+        {item.notes != null && (
+          <Text className="text-sm italic text-content-tertiary">{item.notes}</Text>
+        )}
+      </View>
       {item.dose != null && (
-        <Text className="text-sm text-content-secondary">{item.dose}</Text>
-      )}
-      {(item.timing_note ?? item.timing_slot !== "any") && (
-        <Text className="text-xs text-content-tertiary">
-          {item.timing_note ??
-            t(`supplements.timing_${item.timing_slot}` as "supplements.timing_any")}
-        </Text>
-      )}
-      {item.purpose != null && (
-        <Text className="text-xs text-content-tertiary">{item.purpose}</Text>
-      )}
-      {item.notes != null && (
-        <Text className="text-xs italic text-content-tertiary">{item.notes}</Text>
+        <DisplayText size={18} className="text-right" style={{ maxWidth: "42%" }} numberOfLines={2}>
+          {item.dose}
+        </DisplayText>
       )}
     </View>
   );

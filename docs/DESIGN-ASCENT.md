@@ -100,6 +100,31 @@ scrollable content on the roots uses a flat `pb-28` to clear the floating
 button. The tab order and labels live in `SECTIONS` in `main-nav.tsx`; the
 strip must stay narrow enough for Spanish labels at 360px wide.
 
+## Food-label layout
+
+Everything about food shares one grammar: a heavy 3px ink rule opens each
+block, the block's name sits under it in Unbounded, and rows are flush and
+hairline-separated with a quiet camera row to add or log. The rule's weight
+marks where one block ends and the next begins, so nothing is boxed.
+
+- **Diary** (`diary-slot.tsx`): one block per meal slot.
+- **Coach nutrition plan** (`nutrition/nutrition-plan-view.tsx`): one block per
+  prescribed slot, each rotation option as its own run of foods. A slot that
+  does not apply today shows its substitution note in an amber panel instead of
+  disappearing. The target at the top is the diary's summary shape: the kcal
+  range big, a `PlateBar` showing the day's macro split from the middle of each
+  range, then the ranges. A fixed-length plan shows "Semana 3 de 8".
+- **Coach supplement stack** (`nutrition/supplement-stack-view.tsx`): one block
+  per tier (base, conditional, optional) with the dose as the big number, then
+  the derived timing table.
+- **AI plan builder** (`app/(tabs)/meals/ai-plan.tsx`, see
+  `docs/AI-NUTRITION-PLAN.md`): a client's own plan. Violet is the AI family and
+  shows up here and nowhere else: the "IA" chip that replaces the cobalt "Coach"
+  chip, the draft banner and the generate button. The commit action (Save plan)
+  stays cobalt, and the preview is the real plan view, so what you review is
+  what you get. With no plan, the Plan pane is the invitation to make one,
+  laid out like the plans it leads to.
+
 ## Muscle map
 
 `BodyMap` draws the front and back figures from traced artwork

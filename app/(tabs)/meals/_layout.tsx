@@ -46,6 +46,14 @@ export default function MealsLayout() {
           ...(Platform.OS === "android" && { animation: "slide_from_bottom" as const }),
         }}
       />
+      <Stack.Screen
+        name="ai-plan"
+        options={{
+          title: t("aiNutrition.screenTitle"),
+          presentation: "modal",
+          ...(Platform.OS === "android" && { animation: "slide_from_bottom" as const }),
+        }}
+      />
     </Stack>
   );
 }

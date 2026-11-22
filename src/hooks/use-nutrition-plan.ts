@@ -57,8 +57,8 @@ async function fetchActivePlan(
 export function useNutritionPlan() {
   const { user } = useAuth();
   // The training calendar drives the day type — the client shouldn't have to
-  // tell the app something it already knows from their assigned routines.
-  const { assignedRoutines } = useRoutines();
+  // tell the app something it already knows from their routines.
+  const { assignedRoutines, routines } = useRoutines();
 
   const {
     data: plan = null,
@@ -78,7 +78,9 @@ export function useNutritionPlan() {
     qk.nutritionPlan(user?.id),
   );
 
-  const autoDay = resolveDayType(assignedRoutines);
+  // A coach's plan follows the split the coach assigned; a plan the client made
+  // with AI follows their own routines, since that's the only calendar they have.
+  const autoDay = resolveDayType(plan?.source === "ai" ? routines : assignedRoutines);
 
   // Manual override for the days a client trains off-schedule; null = follow
   // whatever the assigned routines say today is.

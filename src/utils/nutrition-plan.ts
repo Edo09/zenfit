@@ -12,19 +12,21 @@ import type {
   SupplementTiming,
 } from "@/src/types/database";
 import { isTrainingDay } from "@/src/utils/assigned-routine";
-import { toDateKey } from "@/src/utils/dates";
+import { dateKeyToDate, toDateKey } from "@/src/utils/dates";
 
 /** The two real kinds of day. 'both' is a filter value, never a resolved day. */
 export type ResolvedDay = Exclude<DayType, "both">;
 
 /**
- * Is today a training day? Read from the routines the COACH ASSIGNED rather
- * than asking the client: those rows already pin the split to weekdays, so the
- * nutrition plan follows the training calendar for free.
+ * Is today a training day? Read from the routines the caller passes (the
+ * coach's assignments for a coach plan, the client's own routines for a plan
+ * they made with AI) rather than asking the client: those rows already pin the
+ * split to weekdays, so the nutrition plan follows the training calendar for
+ * free.
  *
- * Falls back to "rest" when nothing is assigned, or when the assignments pin no
- * weekday at all — in that case the manual toggle is the only signal, and rest
- * is the safer default to show.
+ * Falls back to "rest" when there are none, or when they pin no weekday at
+ * all — in that case the manual toggle is the only signal, and rest is the
+ * safer default to show.
  */
 export function resolveDayType(
   assignedRoutines: Routine[],
@@ -76,6 +78,25 @@ export function targetFor(
     plan.nutrition_plan_targets[0] ??
     null
   );
+}
+
+/**
+ * Which week of a fixed-length plan `today` falls in ("week 3 of 8"), or null
+ * for an open-ended plan (no duration), one that hasn't started, or a bad date.
+ * Clamped to the last week, so a plan that has run over reads "8 of 8" rather
+ * than inventing a ninth.
+ */
+export function planWeek(
+  startDate: string,
+  durationWeeks: number | null,
+  today: string = toDateKey(),
+): { current: number; total: number } | null {
+  if (durationWeeks == null || durationWeeks <= 0) return null;
+  const days = Math.round(
+    (dateKeyToDate(today).getTime() - dateKeyToDate(startDate).getTime()) / 86_400_000,
+  );
+  if (!Number.isFinite(days) || days < 0) return null;
+  return { current: Math.min(durationWeeks, Math.floor(days / 7) + 1), total: durationWeeks };
 }
 
 /** "150" + "155" -> "150–155"; equal bounds collapse; one-sided is allowed. */

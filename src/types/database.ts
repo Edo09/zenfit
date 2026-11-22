@@ -374,11 +374,15 @@ export type SupplementTiming =
   | "bedtime"
   | "any";
 
+/** 'coach' = assigned from a coach panel; 'ai' = made by the client with the
+ *  in-app AI builder (20261121120000_ai_nutrition_plans.sql). */
+export type NutritionPlanSource = "coach" | "ai";
+
 export type NutritionPlan = {
   id: string;
   user_id: string | null;
   assigned_by: string | null;
-  source: "coach";
+  source: NutritionPlanSource;
   is_template: boolean;
   template_id: string | null;
   name: string;
