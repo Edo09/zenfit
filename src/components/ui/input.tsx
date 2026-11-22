@@ -45,7 +45,7 @@ export function Input({
       <GSInput
         isInvalid={error != null}
         className={cn(
-          "bg-surface border-border px-0 min-h-0 shadow-none rounded-2xl",
+          "bg-surface-elevated border-transparent px-0 min-h-0 shadow-none rounded-2xl",
           error != null && "border-error data-[focus=true]:border-error"
         )}
         // gluestack's tva doesn't reliably let className overrides beat its
@@ -53,7 +53,7 @@ export function Input({
         // pinned inline. Without the bg pin, gluestack's base `dark:bg-input/30`
         // (a translucent near-white) wins on web and renders a mid-gray box
         // that kills contrast for the muted icons/placeholder.
-        style={{ paddingHorizontal: 0, backgroundColor: colors.surface }}
+        style={{ paddingHorizontal: 0, backgroundColor: colors.surfaceElevated }}
       >
         {leftIcon != null && (
           <View className="justify-center pl-4">

@@ -3,7 +3,7 @@ import React from "react";
 import { useTranslation } from "react-i18next";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { FloatingTabBar } from "@/src/components/floating-tab-bar";
+import { BOTTOM_CLEARANCE, QuickActionButton, TopTabs } from "@/src/components/main-nav";
 import { RestTimerBar } from "@/src/components/rest-timer-bar";
 import { Icon } from "@/src/components/ui/icon";
 import { useColors } from "@/src/theme/colors";
@@ -13,14 +13,18 @@ export default function TabsLayout() {
   const colors = useColors();
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
-  // Clear the dock's own top edge: it sits at bottom 14 + inset and is 66 tall.
-  const restBarBottom = 80 + insets.bottom;
+  // No bottom bar any more: the rest countdown sits just above the safe area.
+  const restBarBottom = BOTTOM_CLEARANCE + insets.bottom;
   return (
     <View className="flex-1">
+    {/* Section strip (top). In flow, so the scenes below start under it; it
+        renders nothing off the four section roots. */}
+    <TopTabs />
+    <View className="flex-1">
     <Tabs
-      // The dock floats over the scene, so screens add pb-28 to their scroll
-      // content instead of the navigator reserving a bar-height inset.
-      tabBar={(props) => <FloatingTabBar {...props} />}
+      // Navigation is the top strip + floating chevron (main-nav.tsx); the
+      // navigator itself draws no bar.
+      tabBar={() => null}
       screenOptions={{
         animation: "shift",
         // Native scene container — themed so tab switches never flash
@@ -29,16 +33,17 @@ export default function TabsLayout() {
         headerStyle: { backgroundColor: colors.brandDark },
         headerTintColor: colors.contentPrimary,
         headerShadowVisible: false,
-        headerTitleStyle: { fontFamily: "SchibstedGrotesk_700Bold", fontSize: 18 },
+        headerTitleStyle: { fontFamily: "Unbounded_600SemiBold", fontSize: 15 },
       }}
     >
       <Tabs.Screen name="index" options={{ title: t("tabs.home"), headerShown: false }} />
       <Tabs.Screen name="routines" options={{ title: t("tabs.routines"), headerShown: false }} />
       <Tabs.Screen name="meals" options={{ title: t("tabs.meals"), headerShown: false }} />
       <Tabs.Screen name="progress" options={{ title: t("tabs.progress"), headerShown: false }} />
-      <Tabs.Screen name="profile" options={{ title: t("tabs.profile"), headerShown: false }} />
-      {/* Reached from the home menu, not the dock (href: null hides it).
-          Tabs headers have no native back button — provide one. */}
+      {/* Profile and settings are not sections — they sit behind the avatar in
+          the top strip (href: null). Tabs headers have no native back button,
+          so settings provides one. */}
+      <Tabs.Screen name="profile" options={{ href: null, title: t("tabs.profile"), headerShown: false }} />
       <Tabs.Screen
         name="settings"
         options={{
@@ -58,10 +63,13 @@ export default function TabsLayout() {
         }}
       />
     </Tabs>
+    </View>
 
-    {/* Floats over every tab screen, above the dock. Renders nothing when no
-        rest is running. */}
+    {/* Floats over every tab screen. Renders nothing when no rest is running. */}
     <RestTimerBar bottom={restBarBottom} />
+
+    {/* Chevron quick-action (bottom-right), only on the four section roots. */}
+    <QuickActionButton />
     </View>
   );
 }

@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { LineChart } from "@/src/components/progress/line-chart";
-import { Button, Card, DisplayText, useToast, Input } from "@/src/components/ui";
+import { Button, DisplayText, useToast, Input, Section } from "@/src/components/ui";
 import { kgToUnit1, unitToKg, useWeightUnit } from "@/src/lib/weight-unit";
 import { useColors } from "@/src/theme/colors";
 import type { Profile } from "@/src/types/database";
@@ -79,7 +79,7 @@ export function WeightCard({ weight, profile, onLogWeight }: WeightCardProps) {
   );
 
   return (
-    <Card className="gap-3">
+    <Section>
       <View className="flex-row items-center justify-between">
         <DisplayText size={17}>{t("progress.pesoCorporal")}</DisplayText>
         {delta != null && (
@@ -194,6 +194,6 @@ export function WeightCard({ weight, profile, onLogWeight }: WeightCardProps) {
           </Pressable>
         )}
       </View>
-    </Card>
+    </Section>
   );
 }

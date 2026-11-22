@@ -60,7 +60,7 @@ export function AIPlanCard({
   compact = false,
 }: {
   className?: string;
-  /** Routines list variant: trailing "Generate" button instead of full-width CTA. */
+  /** Kept for existing call sites; both placements render the same row now. */
   compact?: boolean;
 }) {
   const colors = useColors();
@@ -180,66 +180,36 @@ export function AIPlanCard({
 
   return (
     <>
-      {/* AI card — the only violet family in the app (spec: AI features only) */}
-      <Card
-        className={cn(
-          "gap-3 p-4 border-brand-accent-border overflow-hidden",
-          className,
-        )}
-      >
-        {/* Soft violet wash off the top-right corner */}
+      {/* AI card — the only violet family in the app (AI features only). One
+          quiet row: icon, what it does, and the action. */}
+      <Card className={cn("flex-row items-center gap-3 p-4 border-brand-accent-border", className)}>
         <View
-          pointerEvents="none"
-          className="absolute rounded-full"
-          style={{
-            top: -30,
-            right: -30,
-            width: 120,
-            height: 120,
-            backgroundColor: colors.brandAccentSoft,
-          }}
-        />
-        <View className="flex-row items-center gap-3">
-          <View
-            className="h-10 w-10 items-center justify-center rounded-2xl"
-            style={{ backgroundColor: colors.brandAccentSoft }}
-          >
-            <Icon name="sparkles" size={19} color={colors.brandAccent} />
-          </View>
-          <View className="flex-1">
-            <DisplayText size={16}>{t("profile.aiTitle")}</DisplayText>
-            <Text
-              className={cn(
-                "text-xs mt-0.5",
-                online ? "text-content-tertiary" : "text-content-muted",
-              )}
-            >
-              {online ? t("profile.aiSubtitle") : t("common.requiresInternet")}
-            </Text>
-          </View>
-          {compact && (
-            <Button
-              size="sm"
-              variant="secondary"
-              onPress={handlePress}
-              loading={generating}
-              disabled={!online}
-            >
-              {t("profile.aiGenerateShort")}
-            </Button>
-          )}
+          className="h-11 w-11 items-center justify-center rounded-2xl"
+          style={{ backgroundColor: colors.brandAccentSoft }}
+        >
+          <Icon name="sparkles" size={20} color={colors.brandAccent} />
         </View>
-        {!compact && (
-          <Button
-            icon="sparkles"
-            size="lg"
-            onPress={handlePress}
-            loading={generating}
-            disabled={!online}
+        <View className="flex-1">
+          <DisplayText size={17}>{t("profile.aiTitle")}</DisplayText>
+          <Text
+            className={cn(
+              "mt-0.5 text-sm",
+              online ? "text-content-tertiary" : "text-content-muted",
+            )}
+            numberOfLines={3}
           >
-            {t("profile.aiGenerate")}
-          </Button>
-        )}
+            {online ? t("profile.aiSubtitle") : t("common.requiresInternet")}
+          </Text>
+        </View>
+        <Button
+          size="sm"
+          variant="ai"
+          onPress={handlePress}
+          loading={generating}
+          disabled={!online}
+        >
+          {t("profile.aiGenerateShort")}
+        </Button>
       </Card>
 
       <AlertDialog isOpen={confirmVisible} onClose={() => setConfirmVisible(false)} size="md">

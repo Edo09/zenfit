@@ -2,7 +2,7 @@ import { router } from "expo-router";
 import React from "react";
 import { useTranslation } from "react-i18next";
 
-import { Card, DisplayText } from "@/src/components/ui";
+import { DisplayText, Section } from "@/src/components/ui";
 import { useColors } from "@/src/theme/colors";
 import { Pressable, Text, View } from "@/src/tw";
 import { dateKeyToDate, toDateKey } from "@/src/utils/dates";
@@ -37,7 +37,7 @@ export function NutritionCard({ periodo, nutrition }: NutritionCardProps) {
 
   if (!nutrition.hasData) {
     return (
-      <Card className="gap-3">
+      <Section>
         <DisplayText size={17}>{t("progress.nutricion")}</DisplayText>
         <View className="items-center gap-2 py-3">
           <View className="h-12 w-12 items-center justify-center rounded-full border border-border bg-brand-dark">
@@ -56,12 +56,12 @@ export function NutritionCard({ periodo, nutrition }: NutritionCardProps) {
             </Text>
           </Pressable>
         </View>
-      </Card>
+      </Section>
     );
   }
 
   return (
-    <Card className="gap-3">
+    <Section>
       <View className="flex-row items-center justify-between">
         <DisplayText size={17}>{t("progress.nutricion")}</DisplayText>
         <Text className="text-[11px] text-content-muted">
@@ -166,7 +166,7 @@ export function NutritionCard({ periodo, nutrition }: NutritionCardProps) {
           </View>
         </View>
       )}
-    </Card>
+    </Section>
   );
 }
 

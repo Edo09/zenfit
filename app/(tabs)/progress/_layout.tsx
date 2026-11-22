@@ -13,7 +13,7 @@ export default function ProgressLayout() {
         headerStyle: { backgroundColor: colors.brandDark },
         headerTintColor: colors.contentPrimary,
         headerShadowVisible: false,
-        headerTitleStyle: { fontFamily: "SchibstedGrotesk_700Bold", fontSize: 18 },
+        headerTitleStyle: { fontFamily: "Unbounded_600SemiBold", fontSize: 15 },
         contentStyle: { backgroundColor: colors.brandDark },
         ...(Platform.OS === "android" && { animation: "slide_from_right" as const }),
       }}

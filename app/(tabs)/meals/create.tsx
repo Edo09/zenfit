@@ -16,7 +16,7 @@ import {
   Screen,
   useToast,
 } from "@/src/components/ui";
-import { DOCK_CLEARANCE } from "@/src/components/floating-tab-bar";
+import { BOTTOM_CLEARANCE } from "@/src/components/main-nav";
 import { Icon } from "@/src/components/ui/icon";
 import { useAuth } from "@/src/hooks/use-auth";
 import { useMeals } from "@/src/hooks/use-meals";
@@ -34,6 +34,7 @@ import { AnimatedView } from "@/src/tw/animated";
 import type { MealType } from "@/src/types/database";
 import { formatDayLabel, isDateKey, toDateKey } from "@/src/utils/dates";
 import { MEAL_SLOTS, suggestedSlot } from "@/src/utils/meal-slots";
+import { capitalize } from "@/src/utils/text";
 
 type PickedPhoto = ImageInput & { uri: string };
 
@@ -226,7 +227,7 @@ export default function AddFoodScreen() {
       footer={
         <View
           className="px-5 pt-3 bg-brand-dark border-t border-border"
-          style={{ paddingBottom: DOCK_CLEARANCE + insets.bottom }}
+          style={{ paddingBottom: BOTTOM_CLEARANCE + insets.bottom }}
         >
           <Button size="lg" icon="plus" onPress={handleAdd} loading={loading}>
             {t("meals.addToDiary")}
@@ -243,31 +244,33 @@ export default function AddFoodScreen() {
         </Text>
       </View>
 
-      {/* Signature photo logging — the dark card is the primary path */}
+      {/* Signature photo logging — the cobalt card is the primary path and the
+          screen's one loud moment */}
       {photo == null ? (
-        <FeatureCard className="gap-3">
+        <FeatureCard tone="cobalt" mark className="gap-3">
           <View className="flex-row items-center gap-3">
             <View
               className="h-12 w-12 items-center justify-center rounded-2xl"
-              style={{ backgroundColor: colors.brandPrimary }}
+              style={{ backgroundColor: "rgba(255,255,255,0.2)" }}
             >
               <Icon name="camera" size={22} color={colors.onAccent} />
             </View>
             <View className="flex-1">
-              <DisplayText size={18} className="text-on-hero">
+              <DisplayText size={18} className="text-on-accent">
                 {t("meals.scanYourMeal")}
               </DisplayText>
-              <Text className="text-xs text-on-hero-dim mt-0.5">
+              <Text className="mt-0.5 text-sm text-on-field-dim">
                 {online ? t("meals.scanNote") : t("meals.photoRequiresInternet")}
               </Text>
             </View>
           </View>
           <View className="flex-row gap-2.5">
             <Button
+              variant="inverse"
               icon="camera"
               onPress={pickFromCamera}
               containerClassName="flex-1"
-              className="w-full"
+              className="w-full px-3"
               disabled={loading || !online}
             >
               {t("meals.takePhoto")}
@@ -276,11 +279,11 @@ export default function AddFoodScreen() {
               onPress={pickFromGallery}
               disabled={loading || !online}
               accessibilityRole="button"
-              className={`flex-1 flex-row items-center justify-center gap-2 rounded-2xl py-3.5 ${loading || !online ? "opacity-45" : ""}`}
-              style={{ backgroundColor: colors.heroTrack }}
+              className={`flex-1 flex-row items-center justify-center gap-2 rounded-full px-3 py-3.5 ${loading || !online ? "opacity-45" : ""}`}
+              style={{ backgroundColor: "rgba(255,255,255,0.2)" }}
             >
-              <Icon name="image" size={18} color={colors.onHero} />
-              <Text className="font-display text-base text-on-hero">
+              <Icon name="image" size={18} color={colors.onAccent} />
+              <Text className="text-base font-bold text-on-accent">
                 {t("meals.fromGallery")}
               </Text>
             </Pressable>
@@ -333,7 +336,7 @@ export default function AddFoodScreen() {
           {MEAL_SLOTS.map((type) => (
             <Chip
               key={type}
-              label={t(`meals.${type}`, { defaultValue: type })}
+              label={capitalize(t(`meals.${type}`, { defaultValue: type }))}
               selected={mealType === type}
               onPress={() => setMealType(type)}
             />

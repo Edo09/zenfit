@@ -91,8 +91,10 @@ import type { StyleProp, ViewStyle } from "react-native";
 import { useColors } from "@/src/theme/colors";
 
 /**
- * Single icon surface for the app. lucide-react-native only: rounded caps and
- * joins, 1.9 stroke, `currentColor`-style tinting via the `color` prop.
+ * Single icon surface for the app. lucide-react-native only: 2.1 stroke with
+ * square caps and mitered joins — a more engineered line than lucide's
+ * default round caps, closer to the chevron geometry of the ZYRON mark.
+ * Tinting is via the `color` prop.
  * Keeping a name→component registry (rather than importing lucide directly at
  * every call site) means one place enforces the stroke weight and one list to
  * audit when the icon language changes.
@@ -196,7 +198,7 @@ type IconProps = {
   size?: number;
   /** Defaults to content-primary. */
   color?: string;
-  /** Spec default 1.9; drop to ~1.6 for very large glyphs. */
+  /** Default 2.1; drop to ~1.7 for very large glyphs. */
   strokeWidth?: number;
   /** Only `play` is ever filled. */
   fill?: string;
@@ -207,7 +209,7 @@ export function Icon({
   name,
   size = 20,
   color,
-  strokeWidth = 1.9,
+  strokeWidth = 2.1,
   fill = "none",
   style,
 }: IconProps) {
@@ -218,6 +220,8 @@ export function Icon({
       size={size}
       color={color ?? colors.contentPrimary}
       strokeWidth={strokeWidth}
+      strokeLinecap="square"
+      strokeLinejoin="miter"
       fill={fill}
       style={style}
     />

@@ -4,114 +4,123 @@ import { useThemeScheme } from "./theme-store";
  * Raw color constants mirroring the CSS tokens in src/global.css.
  * Only for places className can't reach: navigation options,
  * placeholderTextColor, ActivityIndicator/icon/RefreshControl colors.
- * Keep in sync with global.css (:root light block + dark media block).
+ *
+ * GENERATED-IN-SPIRIT: global.css, theme-overrides.css and the gluestack
+ * config carry the same values. Change all four together.
  *
  * Scheme-aware: components read the palette via useColors(), which follows
  * the effective scheme (RN Appearance, plus the web override — see
  * theme-store.ts). There is deliberately no static `colors` export — every
  * consumer must go through the hook so no site can silently stay light-only.
  *
- * HABBITO palette. Token names kept from the dark era — brandDark is the
- * CANVAS color, brandLight the INK color, in both schemes.
+ * ASCENT palette — built from the ZYRON mark (Zyron Blue chevrons on black).
+ * Token names are kept from earlier eras — brandDark is the CANVAS color,
+ * brandLight the INK color, in both schemes.
  *
- * Three systemic rules:
- *  1. brandPrimary is VOLT CYAN — a FILL color. Text/icons ON it must be
- *     onAccent (near-black), never white.
- *  2. The fill is too light to read as text on light surfaces. As a
- *     foreground use brandPrimaryDark (cyan-deep); on dark both resolve to
- *     the same bright cyan.
- *  3. brandAccent is VIOLET and marks AI features.
+ * Systemic rules:
+ *  1. brandPrimary is ZYRON COBALT (#1A56F0) — a FILL. Text/icons ON it are
+ *     onAccent (white). Cobalt is spent on ONE big field per screen plus
+ *     actions; everything else stays neutral.
+ *  2. As a foreground (text/icons on the canvas) use brandPrimaryDark: the
+ *     cobalt itself on light, a lifted #6C97FF on dark (cobalt is only 3.4:1
+ *     on the dark canvas).
+ *  3. brandAccent is VIOLET and marks AI features only.
+ *  4. macroProtein/Carbs/Fat are the plate colors: cobalt / sun / coral.
+ *  5. fieldDeep / fieldTint are tone-on-tone shapes drawn on a cobalt field.
  */
 const lightPalette = {
-    white: "#ffffff",
-    brandPrimary: "#22d3ee",        // volt cyan — CTA/FAB/active FILL (ink text on it)
-    brandPrimaryDark: "#0e7490",    // cyan-deep — readable cyan TEXT/icon on light
-    brandSecondary: "#4e6bf0",      // periwinkle — links, protein, info data
-    brandBlue: "#1A56F0",           // ZYRON blue — brand lines only, not UI
-    brandAccent: "#8e7bf0",         // violet — AI features
-    brandDark: "#f4f5f7",           // CANVAS (cool slate)
-    brandLight: "#12151a",          // INK
-    // Text/icons ON a cyan fill. Dark in BOTH schemes — brandLight flips
-    // with the scheme and would go near-white on a cyan button in dark.
-    onAccent: "#0e1a1c",
+    brandPrimary: "#1a56f0",
+    brandPrimaryDark: "#1a56f0",
+    brandPrimarySoft: "#e7edff",
+    brandSecondary: "#2f62f2",
+    brandBlue: "#1a56f0",
+    fieldDeep: "#0b3fd4",
+    fieldTint: "#3d74ff",
+    brandAccent: "#7a2fe0",
+    brandAccentSoft: "#f1e9ff",
+    brandAccentBorder: "rgba(122, 47, 224, 0.3)",
+    brandDark: "#f5f5f2",
+    brandLight: "#0d0e12",
+    onAccent: "#ffffff",
     surface: "#ffffff",
-    surfaceElevated: "#ebedf1",     // sunken — insets, tracks, tiles
-    surfaceSunken: "#f7f8fa",       // sunken2 — subtle tiles / thumbs
-    contentPrimary: "#12151a",
-    contentSecondary: "#565c66",
-    contentTertiary: "#6b727d",
-    contentMuted: "#9aa1ac",
-    border: "#e3e6ea",
-    borderStrong: "#d2d7de",
-    // Web-only: page background behind the centered app column
-    // (app/_layout.tsx). TS-only token — no className counterpart needed.
-    webGutter: "#e7e9ed",
-    success: "#2e9f66",
-    error: "#e1553c",               // warm coral (never a pure red)
-    warning: "#d6971f",
-    info: "#4e6bf0",
-    infoSoft: "rgba(78, 107, 240, 0.1)",
-    macroProtein: "#4e6bf0",
-    macroCarbs: "#e39a2e",
-    macroFat: "#ec6a88",
-    // Soft / tint fills
-    brandPrimarySoft: "#defafb",    // cyan-soft — selected-state tint
-    brandAccentSoft: "#eeeafb",     // violet-soft — AI card bg
-    brandAccentBorder: "rgba(142, 123, 240, 0.35)",
-    successSoft: "rgba(46, 159, 102, 0.12)",
-    // Dark "feature" cards (energy card, active workout, membership)
-    heroFrom: "#1b2027",
-    heroTo: "#0b0e12",
-    onHero: "#f2f4f7",
-    onHeroDim: "rgba(242, 244, 247, 0.58)",
-    heroTrack: "rgba(242, 244, 247, 0.10)",
-    headerGradFrom: "#ffffff",
-    headerGradTo: "#f4f5f7",
+    surfaceElevated: "#ecece7",
+    surfaceSunken: "#f9f9f6",
+    contentPrimary: "#0d0e12",
+    contentSecondary: "#4f525b",
+    contentTertiary: "#6a6d76",
+    contentMuted: "#9a9da5",
+    border: "#e3e3dd",
+    borderStrong: "#cdcdc5",
+    heroFrom: "#0d0e12",
+    heroTo: "#0d0e12",
+    onHero: "#f5f6f8",
+    onHeroDim: "rgba(245, 246, 248, 0.62)",
+    heroTrack: "rgba(245, 246, 248, 0.14)",
+    onFieldDim: "rgba(255, 255, 255, 0.86)",
+    success: "#12935a",
+    successSoft: "rgba(18, 147, 90, 0.12)",
+    error: "#d93a3a",
+    errorSoft: "rgba(217, 58, 58, 0.1)",
+    warning: "#b97300",
+    warningSoft: "rgba(185, 115, 0, 0.12)",
+    info: "#1a56f0",
+    infoSoft: "rgba(26, 86, 240, 0.1)",
+    white: "#ffffff",
+    webGutter: "#e6e6e0",
+    macroProtein: "#1a56f0",
+    macroCarbs: "#f0a400",
+    macroFat: "#f25c3a",
+    headerGradFrom: "#f5f5f2",
+    headerGradTo: "#f5f5f2",
 };
 
 export type Palette = { [K in keyof typeof lightPalette]: string };
 export type PaletteColor = keyof Palette;
 
 const darkPalette: Palette = {
+    brandPrimary: "#1a56f0",
+    brandPrimaryDark: "#6c97ff",
+    brandPrimarySoft: "#0f1c45",
+    brandSecondary: "#6c97ff",
+    brandBlue: "#4f86ff",
+    fieldDeep: "#0b3fd4",
+    fieldTint: "#3d74ff",
+    brandAccent: "#b48bff",
+    brandAccentSoft: "#1e1433",
+    brandAccentBorder: "rgba(180, 139, 255, 0.35)",
+    brandDark: "#050506",
+    brandLight: "#f2f3f5",
+    onAccent: "#ffffff",
+    surface: "#101114",
+    surfaceElevated: "#1c1e24",
+    surfaceSunken: "#16181c",
+    contentPrimary: "#f2f3f5",
+    contentSecondary: "#b0b3bd",
+    contentTertiary: "#8e929d",
+    contentMuted: "#5e626d",
+    border: "#202228",
+    borderStrong: "#32353d",
+    heroFrom: "#17181d",
+    heroTo: "#17181d",
+    onHero: "#f5f6f8",
+    onHeroDim: "rgba(245, 246, 248, 0.62)",
+    heroTrack: "rgba(245, 246, 248, 0.14)",
+    onFieldDim: "rgba(255, 255, 255, 0.86)",
+    success: "#3ddc97",
+    successSoft: "rgba(61, 220, 151, 0.14)",
+    error: "#ff6b6b",
+    errorSoft: "rgba(255, 107, 107, 0.15)",
+    warning: "#ffc21a",
+    warningSoft: "rgba(255, 194, 26, 0.15)",
+    info: "#6c97ff",
+    infoSoft: "rgba(108, 151, 255, 0.16)",
     white: "#ffffff",
-    brandPrimary: "#3ee0f0",        // bright cyan reads as fill AND text on dark
-    brandPrimaryDark: "#3ee0f0",
-    brandSecondary: "#7a93ff",
-    brandBlue: "#4b7bff",           // lifted: #1A56F0 is 3.2:1 on the dark canvas
-    brandAccent: "#a594ff",
-    brandDark: "#101317",           // CANVAS (cool charcoal)
-    brandLight: "#f2f4f7",          // INK
-    onAccent: "#0a1517",
-    surface: "#1a1e24",
-    surfaceElevated: "#242a32",
-    surfaceSunken: "#20242b",
-    contentPrimary: "#f2f4f7",
-    contentSecondary: "#a9b0ba",
-    contentTertiary: "#8b929d",
-    contentMuted: "#6d7480",
-    border: "#262b33",
-    borderStrong: "#333944",
-    // Darker than the canvas so the app column pops on dark web
-    webGutter: "#070909",
-    success: "#37c07e",
-    error: "#f26b52",
-    warning: "#e7ae3f",
-    info: "#7a93ff",
-    infoSoft: "rgba(122, 147, 255, 0.16)",
-    macroProtein: "#7a93ff",
-    macroCarbs: "#eeaa4a",
-    macroFat: "#f284a0",
-    brandPrimarySoft: "#123338",
-    brandAccentSoft: "#2a2540",
-    brandAccentBorder: "rgba(165, 148, 255, 0.35)",
-    successSoft: "rgba(55, 192, 126, 0.15)",
-    heroFrom: "#1a1f26",
-    heroTo: "#080a0e",
-    onHero: "#f2f4f7",
-    onHeroDim: "rgba(242, 244, 247, 0.58)",
-    heroTrack: "rgba(242, 244, 247, 0.10)",
-    headerGradFrom: "#1a1e24",
-    headerGradTo: "#101317",
+    webGutter: "#000000",
+    macroProtein: "#6c97ff",
+    macroCarbs: "#ffc21a",
+    macroFat: "#ff7a59",
+    headerGradFrom: "#050506",
+    headerGradTo: "#050506",
 };
 
 export const palettes: { light: Palette; dark: Palette } = {

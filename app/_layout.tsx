@@ -16,19 +16,20 @@ import { applyThemeMode, getStoredThemeMode } from "@/src/theme/theme-mode";
 import { useThemeMode } from "@/src/theme/theme-store";
 import { supabase } from "@/src/utils/supabase";
 import {
-  HankenGrotesk_400Regular,
-  HankenGrotesk_500Medium,
-  HankenGrotesk_600SemiBold,
-  HankenGrotesk_700Bold,
-  HankenGrotesk_800ExtraBold,
-  HankenGrotesk_900Black,
-} from "@expo-google-fonts/hanken-grotesk";
-import { Orbitron_500Medium } from "@expo-google-fonts/orbitron";
+  Figtree_400Regular,
+  Figtree_500Medium,
+  Figtree_600SemiBold,
+  Figtree_700Bold,
+  Figtree_800ExtraBold,
+  Figtree_900Black,
+} from "@expo-google-fonts/figtree";
 import {
-  SchibstedGrotesk_600SemiBold,
-  SchibstedGrotesk_700Bold,
-  SchibstedGrotesk_800ExtraBold,
-} from "@expo-google-fonts/schibsted-grotesk";
+  Unbounded_500Medium,
+  Unbounded_600SemiBold,
+  Unbounded_700Bold,
+  Unbounded_800ExtraBold,
+  Unbounded_900Black,
+} from "@expo-google-fonts/unbounded";
 import { focusManager } from "@tanstack/react-query";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import { AppState, Platform, View } from "react-native";
@@ -91,18 +92,18 @@ export default function RootLayout() {
   const colors = useColors();
   const [fontsLoaded] = useFonts({
     // Body/labels/buttons — the `.font-*` weight utilities in global.css
-    HankenGrotesk_400Regular,
-    HankenGrotesk_500Medium,
-    HankenGrotesk_600SemiBold,
-    HankenGrotesk_700Bold,
-    HankenGrotesk_800ExtraBold,
-    HankenGrotesk_900Black,
-    // Display — screen/card titles and ALL numerals (`.font-display*`)
-    SchibstedGrotesk_600SemiBold,
-    SchibstedGrotesk_700Bold,
-    SchibstedGrotesk_800ExtraBold,
-    // Brand voice — taglines only (`.font-brand`)
-    Orbitron_500Medium,
+    Figtree_400Regular,
+    Figtree_500Medium,
+    Figtree_600SemiBold,
+    Figtree_700Bold,
+    Figtree_800ExtraBold,
+    Figtree_900Black,
+    // Display — titles and ALL numerals (`.font-display*`, `.font-brand`)
+    Unbounded_500Medium,
+    Unbounded_600SemiBold,
+    Unbounded_700Bold,
+    Unbounded_800ExtraBold,
+    Unbounded_900Black,
   });
 
   // Restore the saved theme before first paint (joins the splash gate with

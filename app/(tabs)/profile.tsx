@@ -6,7 +6,7 @@ import type { ScrollView as RNScrollView } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { CoachSection } from "@/src/components/coach-section";
-import { DOCK_CLEARANCE } from "@/src/components/floating-tab-bar";
+import { BOTTOM_CLEARANCE } from "@/src/components/main-nav";
 import { kgToUnit1, unitToKg, useWeightUnit } from "@/src/lib/weight-unit";
 
 import {
@@ -18,6 +18,7 @@ import {
   FeatureCard,
   LoadingBlock,
   Screen,
+  Section,
   SelectField,
   useToast,
 } from "@/src/components/ui";
@@ -58,7 +59,7 @@ function StatTile({
     <Pressable
       accessibilityRole="button"
       onPress={editing ? undefined : onEdit}
-      className="flex-1 items-center gap-1 rounded-3xl border border-border bg-surface py-3.5"
+      className="flex-1 items-center gap-1 rounded-2xl bg-surface-elevated py-3.5"
     >
       <CapsLabel size={9.5} className="text-content-muted">
         {label}
@@ -361,7 +362,6 @@ export default function ProfileScreen() {
     (user?.user_metadata?.display_name as string | undefined) ??
     user?.email?.split("@")[0] ??
     t("tabs.profile");
-  const initial = displayName.charAt(0).toUpperCase();
   // What the goal card shows: the explicit target if set, else the live
   // recommendation derived from the form.
   const activeGoalKcal =
@@ -379,11 +379,11 @@ export default function ProfileScreen() {
     <Screen
       keyboard
       scrollRef={scrollRef}
-      contentContainerClassName="px-5 pt-4 pb-28 gap-4"
+      contentContainerClassName="px-5 pb-28 gap-0"
       footer={
         <View
           className="gap-2 border-t border-border bg-brand-dark px-5 pt-3"
-          style={{ paddingBottom: DOCK_CLEARANCE + insets.bottom }}
+          style={{ paddingBottom: BOTTOM_CLEARANCE + insets.bottom }}
         >
           {formError != null && (
             <Text className="text-sm text-error">{formError}</Text>
@@ -400,13 +400,23 @@ export default function ProfileScreen() {
         </View>
       }
     >
-      {/* Identity row — avatar, name/email, entry point to Settings */}
-      <View className="flex-row items-center gap-3.5">
-        <View className="h-14 w-14 items-center justify-center rounded-full bg-brand-primary">
-          <Text className="font-display text-xl text-on-accent">{initial}</Text>
-        </View>
+      {/* Identity row — back, avatar, name/email, entry point to Settings.
+          Profile isn't a dock tab any more (it opens from Home's avatar), so it
+          carries its own back control. */}
+      <View
+        className="flex-row items-center gap-3.5 pb-5"
+        style={{ paddingTop: insets.top + 12 }}
+      >
+        <Pressable
+          onPress={() => (router.canGoBack() ? router.back() : router.replace("/(tabs)"))}
+          accessibilityRole="button"
+          accessibilityLabel={t("common.back")}
+          className="h-11 w-11 items-center justify-center rounded-full border border-border-strong"
+        >
+          <Icon name="chevron-left" size={20} color={colors.contentPrimary} />
+        </Pressable>
         <View className="flex-1">
-          <DisplayText size={20} numberOfLines={1}>
+          <DisplayText size={22} numberOfLines={1}>
             {displayName}
           </DisplayText>
           <Text className="text-sm text-content-tertiary" numberOfLines={1}>
@@ -417,22 +427,22 @@ export default function ProfileScreen() {
           onPress={() => router.push("/(tabs)/settings")}
           accessibilityRole="button"
           accessibilityLabel={t("settings.title")}
-          className="h-11 w-11 items-center justify-center rounded-full border border-border bg-surface"
+          className="h-11 w-11 items-center justify-center rounded-full border border-border-strong"
         >
-          <Icon name="settings" size={19} color={colors.contentSecondary} />
+          <Icon name="settings" size={19} color={colors.contentPrimary} />
         </Pressable>
       </View>
 
-      {/* Goal summary — the screen's one dark surface */}
+      {/* Goal summary — the screen's one cobalt moment */}
       {goal != null && (
-        <FeatureCard className="gap-1.5">
+        <FeatureCard tone="cobalt" mark className="gap-1.5">
           <View className="flex-row items-center gap-2">
-            <Icon name="target" size={16} color={colors.brandPrimary} />
-            <CapsLabel size={10} className="text-on-hero-dim">
+            <Icon name="target" size={16} color={colors.onAccent} />
+            <CapsLabel size={10} className="text-on-field-dim">
               {t("profile.goalTitle")}
             </CapsLabel>
           </View>
-          <DisplayText size={22} className="text-on-hero">
+          <DisplayText size={26} className="text-on-accent">
             {t(
               goal === "lose_weight"
                 ? "profile.goalLoseWeight"
@@ -441,7 +451,7 @@ export default function ProfileScreen() {
                   : "profile.goalMaintain",
             )}
           </DisplayText>
-          <Text className="text-sm text-on-hero-dim">
+          <Text className="text-base text-on-field-dim">
             {activeGoalKcal != null
               ? `${activeGoalKcal.toLocaleString()} ${t("home.kcal")}`
               : t("profile.nutritionGoalSubtitle")}
@@ -453,7 +463,7 @@ export default function ProfileScreen() {
       <CoachSection />
 
       {/* Datos personales */}
-      <Card className="gap-3.5">
+      <Section className="gap-3.5">
         <DisplayText size={17}>{t("onboarding.personalData")}</DisplayText>
 
         <View className="flex-row gap-2.5">
@@ -542,10 +552,10 @@ export default function ProfileScreen() {
             })}
           </View>
         </View>
-      </Card>
+      </Section>
 
       {/* Actividad diaria */}
-      <Card className="gap-3.5">
+      <Section className="gap-3.5">
         <DisplayText size={17}>{t("profile.activityDailyTitle")}</DisplayText>
 
         <View className="gap-2">
@@ -608,10 +618,10 @@ export default function ProfileScreen() {
             />
           </View>
         </View>
-      </Card>
+      </Section>
 
       {/* Objetivo — shapes both the AI training plan and the calorie goal */}
-      <Card className="gap-3.5">
+      <Section className="gap-3.5">
         <DisplayText size={17}>{t("profile.goalTitle")}</DisplayText>
         <Text className="-mt-2 text-xs text-content-muted">
           {t("profile.goalSubtitle")}
@@ -649,7 +659,7 @@ export default function ProfileScreen() {
             }}
           />
         </View>
-      </Card>
+      </Section>
 
       {/* Meta nutricional */}
       <View
@@ -723,7 +733,7 @@ export default function ProfileScreen() {
       </View>
 
       {/* Plan de entrenamiento */}
-      <Card className="gap-3.5">
+      <Section className="gap-3.5">
         <View className="gap-0.5">
           <DisplayText size={17}>{t("onboarding.trainingPlan")}</DisplayText>
           <Text className="text-xs text-content-muted">
@@ -778,7 +788,7 @@ export default function ProfileScreen() {
             <Text className="text-xs text-warning">{daysHint}</Text>
           </View>
         )}
-      </Card>
+      </Section>
     </Screen>
   );
 }

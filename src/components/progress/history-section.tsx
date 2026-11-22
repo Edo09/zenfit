@@ -4,7 +4,7 @@ import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { EmptyState } from "@/src/components/empty-state";
-import { Card, DisplayText } from "@/src/components/ui";
+import { DisplayText, Section } from "@/src/components/ui";
 import { useColors } from "@/src/theme/colors";
 import { Pressable, Text, View } from "@/src/tw";
 import type { WorkoutLog } from "@/src/types/database";
@@ -47,12 +47,12 @@ export function HistorySection({ logs, onDelete, onLogWorkout }: HistorySectionP
     );
 
   return (
-    <Card className="p-0">
+    <Section className="gap-0 py-2">
       <Pressable
         onPress={toggle}
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
-        className="flex-row items-center gap-2 px-5 py-4"
+        className="flex-row items-center gap-2 py-4"
       >
         <DisplayText size={17}>{t("progress.historial")}</DisplayText>
         {logs.length > 0 && (
@@ -80,7 +80,7 @@ export function HistorySection({ logs, onDelete, onLogWorkout }: HistorySectionP
             onAction={onLogWorkout}
           />
         ) : (
-          <View className="px-5 pb-4">
+          <View className="pb-2">
             {logs.slice(0, PREVIEW_COUNT).map((log) => (
               <View
                 key={log.id}
@@ -94,7 +94,7 @@ export function HistorySection({ logs, onDelete, onLogWorkout }: HistorySectionP
                     {formatDate(log.date)}
                     {log.completed_exercises != null &&
                       log.completed_exercises.length > 0 &&
-                      ` · ${t("progress.ejercicios", { count: log.completed_exercises.length })}`}
+                      `, ${t("progress.ejercicios", { count: log.completed_exercises.length })}`}
                   </Text>
                 </View>
                 {log.duration_minutes != null && (
@@ -128,6 +128,6 @@ export function HistorySection({ logs, onDelete, onLogWorkout }: HistorySectionP
             )}
           </View>
         ))}
-    </Card>
+    </Section>
   );
 }

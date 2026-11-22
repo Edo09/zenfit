@@ -7,19 +7,20 @@ import { RefreshControl } from "react-native";
 import { DiaryEntry, DiarySlot } from "@/src/components/diary-slot";
 import { NutritionPlanView } from "@/src/components/nutrition/nutrition-plan-view";
 import { SupplementStackView } from "@/src/components/nutrition/supplement-stack-view";
-import { Ring } from "@/src/components/progress/ring";
 import {
-  Card,
-  CapsLabel,
+  MacroColumns,
+  macroColumns,
+  plateSegmentsFor,
+} from "@/src/components/macro-columns";
+import {
   ConfirmDialog,
   DisplayText,
   ErrorState,
-  FAB,
-  HeaderPanel,
   Icon,
   LoadingBlock,
-  ProgressBar,
+  PlateBar,
   Screen,
+  ScreenTitle,
   SegmentedControl,
   useToast,
 } from "@/src/components/ui";
@@ -29,7 +30,7 @@ import { useNutritionPlan } from "@/src/hooks/use-nutrition-plan";
 import { useProfile } from "@/src/hooks/use-profile";
 import { useRefreshOnFocus } from "@/src/hooks/use-refresh-on-focus";
 import { useSupplementPlan } from "@/src/hooks/use-supplement-plan";
-import { PressableScale, slideEnter, staggered } from "@/src/lib/motion";
+import { PressableScale, slideEnter } from "@/src/lib/motion";
 import { useColors } from "@/src/theme/colors";
 import { Pressable, ScrollView, Text, View } from "@/src/tw";
 import { AnimatedView } from "@/src/tw/animated";
@@ -46,7 +47,7 @@ import {
   recommendedCalorieGoal,
 } from "@/src/utils/calories";
 import { addDays, formatDayLabel, toDateKey } from "@/src/utils/dates";
-import { MEAL_SLOTS, suggestedSlot } from "@/src/utils/meal-slots";
+import { MEAL_SLOTS } from "@/src/utils/meal-slots";
 import { mealTypeToDiarySlot, visibleItems } from "@/src/utils/nutrition-plan";
 
 type Pane = "plan" | "supplements" | "diary";
@@ -105,16 +106,14 @@ export default function NutritionScreen() {
     });
   };
 
-  return (
-    <View className="flex-1 bg-brand-dark">
-      <HeaderPanel>
-        <DisplayText size={27}>
-          {available.length > 1 ? t("nutritionPlan.tabTitle") : t("meals.diary")}
-        </DisplayText>
-      </HeaderPanel>
-
+  // Scrolls with the content: only the top navigation strip stays pinned.
+  const header = (
+    <>
+      <ScreenTitle
+        title={available.length > 1 ? t("nutritionPlan.tabTitle") : t("meals.diary")}
+      />
       {available.length > 1 && (
-        <View className="px-5 pb-2">
+        <View className="pb-3">
           <SegmentedControl
             segments={available.map((key) => ({
               key,
@@ -131,13 +130,18 @@ export default function NutritionScreen() {
           />
         </View>
       )}
+    </>
+  );
 
+  return (
+    <View className="flex-1 bg-brand-dark">
       {resolvedPane === "plan" && plan.plan != null ? (
         <Screen
           refreshing={plan.refreshing}
           onRefresh={plan.refresh}
-          contentContainerClassName="px-5 pt-1 pb-32 gap-3"
+          contentContainerClassName="px-5 pt-0 pb-32 gap-3"
         >
+          {header}
           <NutritionPlanView
             plan={plan.plan}
             day={plan.day}
@@ -151,8 +155,9 @@ export default function NutritionScreen() {
         <Screen
           refreshing={supplements.refreshing}
           onRefresh={supplements.refresh}
-          contentContainerClassName="px-5 pt-1 pb-32 gap-3"
+          contentContainerClassName="px-5 pt-0 pb-32 gap-3"
         >
+          {header}
           <SupplementStackView
             plan={supplements.plan}
             day={plan.day}
@@ -160,7 +165,7 @@ export default function NutritionScreen() {
           />
         </Screen>
       ) : (
-        <DiaryPane />
+        <DiaryPane header={header} />
       )}
     </View>
   );
@@ -169,7 +174,7 @@ export default function NutritionScreen() {
 // The diary itself — date navigation, day summary, per-slot entries, the
 // add-food FAB and photo logging. Unchanged behaviour; it just no longer owns
 // the screen header.
-function DiaryPane() {
+function DiaryPane({ header }: { header: React.ReactNode }) {
   const colors = useColors();
   const { t, i18n } = useTranslation();
   const toast = useToast();
@@ -228,34 +233,11 @@ function DiaryPane() {
   const goal = profile?.calorie_goal ?? recommendedCalorieGoal(profile);
   const numberLocale = i18n.language === "es" ? "es-ES" : "en-US";
   const kcalFmt = (v: number) => Math.round(v).toLocaleString(numberLocale);
-  const fuelFrac = goal != null && goal > 0 ? consumed / goal : 0;
 
   const dayItems = useMemo(() => dayMeals.flatMap((m) => m.meal_items), [dayMeals]);
   const totals = macroTotals(dayMeals);
   const targets = macroTargets(goal);
-  const dayMacros = [
-    {
-      key: "protein",
-      label: t("meals.proteinName"),
-      grams: totals.protein,
-      target: targets?.protein ?? null,
-      color: colors.macroProtein,
-    },
-    {
-      key: "carbs",
-      label: t("meals.carbsName"),
-      grams: totals.carbs,
-      target: targets?.carbs ?? null,
-      color: colors.macroCarbs,
-    },
-    {
-      key: "fat",
-      label: t("meals.fatName"),
-      grams: totals.fat,
-      target: targets?.fat ?? null,
-      color: colors.macroFat,
-    },
-  ];
+  const left = goal != null ? goal - consumed : null;
 
   const openAdd = (slot: MealType) =>
     router.push({
@@ -277,7 +259,8 @@ function DiaryPane() {
 
   if (loading && meals.length === 0) {
     return (
-      <View className="flex-1 bg-brand-dark">
+      <View className="flex-1 bg-brand-dark px-5">
+        {header}
         <LoadingBlock />
       </View>
     );
@@ -285,7 +268,8 @@ function DiaryPane() {
 
   if (error && meals.length === 0) {
     return (
-      <View className="flex-1 bg-brand-dark">
+      <View className="flex-1 bg-brand-dark px-5">
+        {header}
         <ErrorState onRetry={refresh} />
       </View>
     );
@@ -293,43 +277,8 @@ function DiaryPane() {
 
   return (
     <View className="flex-1 bg-brand-dark">
-      {/* ‹ Today › */}
-      <View className="flex-row items-center justify-between px-5 pb-2">
-        <PressableScale
-          haptic
-          onPress={() => goToDay(-1)}
-          accessibilityRole="button"
-          accessibilityLabel={t("meals.previousDay")}
-          className="h-10 w-10 rounded-full bg-surface border border-border items-center justify-center"
-        >
-          <Icon name="chevron-left" size={20} color={colors.contentSecondary} />
-        </PressableScale>
-        <Pressable
-          onPress={onToday ? undefined : jumpToToday}
-          accessibilityRole="button"
-          className="items-center"
-        >
-          <DisplayText size={17}>{formatDayLabel(dateKey, i18n.language, t)}</DisplayText>
-          {!onToday && (
-            <Text className="text-xs font-semibold text-brand-primary-dark">
-              {t("meals.backToToday")}
-            </Text>
-          )}
-        </Pressable>
-        <PressableScale
-          haptic
-          onPress={() => goToDay(1)}
-          disabled={onToday}
-          accessibilityRole="button"
-          accessibilityLabel={t("meals.nextDay")}
-          className={`h-10 w-10 rounded-full bg-surface border border-border items-center justify-center ${onToday ? "opacity-30" : ""}`}
-        >
-          <Icon name="chevron-right" size={20} color={colors.contentSecondary} />
-        </PressableScale>
-      </View>
-
       <ScrollView
-        contentContainerClassName="px-5 pt-1 pb-32 gap-3"
+        contentContainerClassName="px-5 pt-0 pb-32"
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -340,64 +289,83 @@ function DiaryPane() {
           />
         }
       >
+        {header}
+      {/* ‹ Today › */}
+      <View className="flex-row items-center justify-between pb-3">
+        <PressableScale
+          haptic
+          onPress={() => goToDay(-1)}
+          accessibilityRole="button"
+          accessibilityLabel={t("meals.previousDay")}
+          className="h-10 w-10 items-center justify-center rounded-full border border-border-strong"
+        >
+          <Icon name="chevron-left" size={20} color={colors.contentSecondary} />
+        </PressableScale>
+        <Pressable
+          onPress={onToday ? undefined : jumpToToday}
+          accessibilityRole="button"
+          className="items-center"
+        >
+          <DisplayText size={18}>{formatDayLabel(dateKey, i18n.language, t)}</DisplayText>
+          {!onToday && (
+            <Text className="text-xs font-bold text-brand-primary-dark">
+              {t("meals.backToToday")}
+            </Text>
+          )}
+        </Pressable>
+        <PressableScale
+          haptic
+          onPress={() => goToDay(1)}
+          disabled={onToday}
+          accessibilityRole="button"
+          accessibilityLabel={t("meals.nextDay")}
+          className={`h-10 w-10 items-center justify-center rounded-full border border-border-strong ${onToday ? "opacity-30" : ""}`}
+        >
+          <Icon name="chevron-right" size={20} color={colors.contentSecondary} />
+        </PressableScale>
+      </View>
+
         {/* Keyed by date: day changes slide in from the travel direction */}
-        <AnimatedView key={dateKey} entering={slideEnter(direction)} className="gap-3">
-          {/* Day summary — calorie ring + macro capsule bars */}
-          <Card className="flex-row items-center gap-5">
-            <Ring
-              size={104}
-              strokeWidth={10}
-              frac={fuelFrac}
-              color={colors.brandPrimary}
-              trackColor={colors.surfaceElevated}
-            >
-              <DisplayText size={22} tabular>
+        <AnimatedView key={dateKey} entering={slideEnter(direction)} className="pt-3">
+          {/* Day summary — calories, the plate bar, and the macro columns */}
+          <View className="gap-1">
+            <View className="flex-row items-baseline gap-2">
+              <DisplayText size={52} tabular numberOfLines={1} adjustsFontSizeToFit>
                 {kcalFmt(consumed)}
               </DisplayText>
-              <CapsLabel size={9}>{t("meals.kcal")}</CapsLabel>
-            </Ring>
-
-            <View className="flex-1 gap-2.5">
-              <View className="flex-row items-baseline justify-between">
-                <Text className="text-xs text-content-tertiary">{t("meals.dayTotal")}</Text>
-                {goal != null && (
-                  <Text
-                    className={`text-xs font-semibold ${goal - consumed < 0 ? "text-error" : "text-success"}`}
-                  >
-                    {goal - consumed < 0
-                      ? t("meals.kcalOver", { kcal: kcalFmt(consumed - goal) })
-                      : t("meals.kcalLeft", { kcal: kcalFmt(goal - consumed) })}
-                  </Text>
-                )}
-              </View>
-
-              {dayMacros.map((macro) => (
-                <View key={macro.key} className="gap-1">
-                  <View className="flex-row items-baseline justify-between">
-                    <Text className="text-xs text-content-tertiary">{macro.label}</Text>
-                    <DisplayText size={13} tabular>
-                      {`${Math.round(macro.grams)}g`}
-                    </DisplayText>
-                  </View>
-                  <ProgressBar
-                    value={macro.target != null ? macro.grams / macro.target : 0}
-                    height={6}
-                    color={macro.color}
-                  />
-                </View>
-              ))}
+              <Text className="text-base font-medium text-content-secondary">
+                {t("meals.kcal")}
+              </Text>
             </View>
-          </Card>
+            {left != null && (
+              <Text
+                className="text-sm font-bold"
+                style={{ color: left < 0 ? colors.error : colors.success }}
+              >
+                {left < 0
+                  ? t("meals.kcalOver", { kcal: kcalFmt(consumed - (goal ?? 0)) })
+                  : t("meals.kcalLeft", { kcal: kcalFmt(left) })}
+              </Text>
+            )}
+          </View>
+
+          <View className="mt-4">
+            <PlateBar segments={plateSegmentsFor(totals, consumed, colors)} total={goal ?? 0} />
+          </View>
+          <View className="mt-4">
+            <MacroColumns items={macroColumns(totals, targets, colors, t)} />
+          </View>
 
           {dayItems.length === 0 && goal == null && (
-            <Text className="text-center text-xs text-content-muted px-6">
+            <Text className="mt-4 text-sm text-content-tertiary">
               {t("home.setCalorieGoalHint")}
             </Text>
           )}
 
-          {MEAL_SLOTS.map((slot, i) => (
-            <AnimatedView key={slot} entering={staggered(i)}>
+          <View className="mt-8 gap-8">
+            {MEAL_SLOTS.map((slot) => (
               <DiarySlot
+                key={slot}
                 slot={slot}
                 entries={bySlot[slot]}
                 onAdd={() => openAdd(slot)}
@@ -409,17 +377,10 @@ function DiaryPane() {
                 }
                 onRemove={(entry) => setPendingRemove(entry.item)}
               />
-            </AnimatedView>
-          ))}
+            ))}
+          </View>
         </AnimatedView>
       </ScrollView>
-
-      <FAB
-        icon="plus"
-        label={t("meals.addFood")}
-        onPress={() => openAdd(suggestedSlot())}
-        accessibilityLabel={t("meals.addFood")}
-      />
 
       <ConfirmDialog
         visible={pendingRemove != null}

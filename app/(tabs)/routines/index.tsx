@@ -8,12 +8,11 @@ import { AIPlanCard } from "@/src/components/ai-plan-card";
 import { EmptyState } from "@/src/components/empty-state";
 import { RoutineCard } from "@/src/components/routine-card";
 import {
+  Button,
   ConfirmDialog,
-  DisplayText,
   ErrorState,
-  FAB,
-  HeaderPanel,
   LoadingBlock,
+  ScreenTitle,
   SegmentedControl,
   useToast,
 } from "@/src/components/ui";
@@ -21,7 +20,7 @@ import { useRefreshOnFocus } from "@/src/hooks/use-refresh-on-focus";
 import { useRoutines } from "@/src/hooks/use-routines";
 import { enterFade, exit, layout, staggered } from "@/src/lib/motion";
 import { useColors } from "@/src/theme/colors";
-import { Text, View } from "@/src/tw";
+import { View } from "@/src/tw";
 import { AnimatedView } from "@/src/tw/animated";
 import type { Routine } from "@/src/types/database";
 
@@ -66,14 +65,25 @@ export default function RoutinesScreen() {
   };
 
   // Total across both tabs; the per-group numbers ride on the tab badges, so
-  // repeating the split here would say the same thing twice.
+  // repeating the split here would say the same thing twice. Creating only ever
+  // lands in the client's own routines, so the button is hidden on the coach
+  // tab rather than silently switching tabs.
   const header = (
-    <HeaderPanel className="px-0">
-      <DisplayText size={27}>{t("routines.myRoutines")}</DisplayText>
-      <Text className="text-sm text-content-tertiary mt-1">
-        {t("routines.routineCount", { count: routines.length })}
-      </Text>
-    </HeaderPanel>
+    <ScreenTitle
+      title={t("routines.myRoutines")}
+      subtitle={t("routines.routineCount", { count: routines.length })}
+      right={
+        !onCoachTab ? (
+          <Button
+            size="sm"
+            icon="plus"
+            onPress={() => router.push("/(tabs)/routines/create")}
+          >
+            {t("routines.newShort")}
+          </Button>
+        ) : undefined
+      }
+    />
   );
 
   if (loading && routines.length === 0) {
@@ -167,17 +177,6 @@ export default function RoutinesScreen() {
           )
         }
       />
-
-      {/* Creating only ever lands in the client's own routines, so the button
-          is hidden on the coach tab rather than silently switching tabs. */}
-      {!onCoachTab && (
-        <FAB
-          icon="plus"
-          label={t("routines.newShort")}
-          onPress={() => router.push("/(tabs)/routines/create")}
-          accessibilityLabel={t("routines.createRoutine")}
-        />
-      )}
 
       <ConfirmDialog
         visible={pendingDelete != null}

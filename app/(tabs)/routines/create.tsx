@@ -122,7 +122,7 @@ export default function CreateRoutineScreen() {
                 <Text className="text-content-tertiary text-sm mt-0.5">
                   {entry.sets} × {entry.reps}
                   {entry.weight_kg != null
-                    ? ` · ${kgToUnit1(entry.weight_kg, weightUnit)} ${weightUnit}`
+                    ? ` @ ${kgToUnit1(entry.weight_kg, weightUnit)} ${weightUnit}`
                     : ""}
                 </Text>
               </View>

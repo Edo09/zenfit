@@ -10,6 +10,7 @@ import RAnimated, {
   withTiming,
 } from "react-native-reanimated";
 
+import { ZyronWordmark } from "@/src/components/brand-mark";
 import { Button, Chip, DisplayText, Input, Screen, useToast } from "@/src/components/ui";
 import { useAuth } from "@/src/hooks/use-auth";
 import { useProfile } from "@/src/hooks/use-profile";
@@ -54,8 +55,10 @@ const toWeightKg = (form: FormData): number =>
   form.weight_unit === "kg" ? parseFloat(form.weight) : parseFloat(form.weight) * 0.453592;
 
 /**
- * Radio card — the onboarding's one decision affordance. Selected =
- * cyan border + cyan-soft fill + a filled radio dot.
+ * Choice card — the onboarding's one decision affordance. Unselected =
+ * outlined; selected = a solid cobalt fill with a white label. The fill (not
+ * just a tint or a dot) carries the state, and labels are centered so a
+ * long word like "Masculino" never fights an icon for room in a 3-up row.
  */
 function OptionButton({
   label,
@@ -75,23 +78,15 @@ function OptionButton({
       accessibilityRole="radio"
       accessibilityState={{ selected }}
       className={cn(
-        "flex-1 flex-row items-center gap-2.5 rounded-2xl border px-3.5 py-3.5",
-        selected ? "bg-brand-primary-soft border-brand-primary" : "bg-surface border-border"
+        "min-h-14 flex-1 items-center justify-center rounded-2xl border px-3 py-3.5",
+        selected ? "border-brand-primary bg-brand-primary" : "border-border-strong bg-transparent"
       )}
       onPress={handlePress}
     >
-      <View
-        className={cn(
-          "h-4.5 w-4.5 items-center justify-center rounded-full border-2",
-          selected ? "border-brand-primary-dark" : "border-border-strong"
-        )}
-      >
-        {selected && <View className="h-2 w-2 rounded-full bg-brand-primary-dark" />}
-      </View>
       <Text
         className={cn(
-          "flex-1 font-semibold text-sm",
-          selected ? "text-brand-primary-dark" : "text-content-secondary"
+          "text-center text-[15px] font-bold",
+          selected ? "text-on-accent" : "text-content-primary"
         )}
       >
         {label}
@@ -584,9 +579,7 @@ export default function Onboarding() {
           <Icon name="arrow-left" size={19} color={colors.contentSecondary} />
         </Pressable>
         <View className="flex-1 items-center">
-          <DisplayText size={19} weight="extrabold">
-            habbito
-          </DisplayText>
+          <ZyronWordmark size={12} />
         </View>
         <Pressable
           accessibilityRole="button"
@@ -621,7 +614,7 @@ export default function Onboarding() {
       </View>
 
       <View className="px-6 pb-12">
-        <Button size="lg" onPress={handleNext} loading={saving} icon="arrow-right" iconTrailing>
+        <Button size="lg" onPress={handleNext} loading={saving}>
           {step === TOTAL_STEPS - 1
             ? t("onboarding.startTraining")
             : t("onboarding.continueCta")}

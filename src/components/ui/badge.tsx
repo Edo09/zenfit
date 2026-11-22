@@ -7,8 +7,8 @@ import { cn } from "@/src/utils/cn";
 
 export type BadgeVariant = "ai" | "schedule" | "streak" | "trend-up" | "trend-down" | "accent";
 
-// Tinted pill + colored label. AI is the violet family; cyan-accented
-// variants use cyan-deep as the foreground so they stay readable on light.
+// Tinted pill + colored label. AI is the violet family; cobalt-accented
+// variants use the readable cobalt foreground (lifted on dark).
 const VARIANT: Record<
   BadgeVariant,
   { color: keyof Palette; bg: keyof Palette; icon?: IconName }
@@ -29,7 +29,7 @@ type BadgeProps = {
   className?: string;
 };
 
-/** Habbito badge: rounded pill, tinted fill, 12px semibold label. */
+/** Badge: pill, tinted fill, 12px semibold label. */
 export function Badge({ variant, children, icon, className }: BadgeProps) {
   const colors = useColors();
   const spec = VARIANT[variant];

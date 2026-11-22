@@ -12,194 +12,174 @@
      and they stop switching.
    - -soft tokens stay explicit per scheme (opacity modifiers unverified in
      react-native-css).
-   Keep values in sync with src/theme/colors.ts (TS mirror) and
+   Keep values in sync with src/theme/colors.ts (TS mirror),
+   src/theme/theme-overrides.css (web toggle) and
    components/ui/gluestack-ui-provider/config.ts (web palette).
 
-   HABBITO — cool-slate canvas, one electric-cyan accent, near-black ink.
-   brand-primary is a cyan FILL: anything on it takes brand-light (ink), not
-   white. As a foreground on light surfaces use brand-primary-dark
-   (cyan-deep) — raw cyan is illegible as text there. */
+   ASCENT — Zyron Cobalt on Night (dark, the native default) or Chalk
+   (light), Unbounded + Figtree type, plate-color data.
+   brand-primary is a cobalt FILL: anything on it takes on-accent (white).
+   As a foreground on the canvas use brand-primary-dark (cobalt on light, a
+   lifted blue on dark). brand-dark is the CANVAS, brand-light the INK. */
 @layer theme {
   :root {
-    /* Brand — cyan accent / periwinkle data / violet AI. Token names kept
-       from the dark era so screens didn't need touching: brand-dark is the
-       CANVAS color, brand-light the INK color, in both schemes. */
-    --hb-brand-primary: #22d3ee;
-    --hb-brand-secondary: #4e6bf0;
-    /* ZYRON blue — the logo color, for brand lines only. Lifted in the
-       dark block: #1A56F0 on the dark canvas is only 3.2:1. */
-    --hb-brand-blue: #1A56F0;
-    /* Violet — reserved exclusively for AI features. */
-    --hb-brand-accent: #8e7bf0;
-    --hb-brand-accent-soft: #eeeafb;
-    --hb-brand-accent-border: rgba(142, 123, 240, 0.35);
-    /* Cyan-soft: selected-state tints and soft chips */
-    --hb-brand-primary-soft: #defafb;
-    --hb-brand-dark: #f4f5f7;
-    --hb-brand-light: #12151a;
-    /* cyan-ink: text/icons ON a cyan fill. Dark in BOTH schemes —
-       brand-light flips with the scheme and would go near-white here. */
-    --hb-on-accent: #0e1a1c;
-    --hb-brand-primary-light: #67e8f9;
-    --hb-brand-primary-dark: #0e7490;
-    --hb-brand-secondary-light: #7a93ff;
-    --hb-brand-secondary-dark: #3350d8;
-
-    /* Surfaces (light: white cards on cool slate) */
+    --hb-brand-primary: #1a56f0;
+    --hb-brand-primary-dark: #1a56f0;
+    --hb-brand-primary-light: #5b8cff;
+    --hb-brand-primary-soft: #e7edff;
+    --hb-brand-secondary: #2f62f2;
+    --hb-brand-secondary-light: #6c97ff;
+    --hb-brand-secondary-dark: #1a4ad0;
+    --hb-brand-blue: #1a56f0;
+    --hb-field-deep: #0b3fd4;
+    --hb-field-tint: #3d74ff;
+    --hb-brand-accent: #7a2fe0;
+    --hb-brand-accent-soft: #f1e9ff;
+    --hb-brand-accent-border: rgba(122, 47, 224, 0.3);
+    --hb-brand-dark: #f5f5f2;
+    --hb-brand-light: #0d0e12;
+    --hb-on-accent: #ffffff;
     --hb-surface: #ffffff;
-    --hb-surface-elevated: #ebedf1;
-    --hb-surface-sunken: #f7f8fa;
+    --hb-surface-elevated: #ecece7;
+    --hb-surface-sunken: #f9f9f6;
+    --hb-content-primary: #0d0e12;
+    --hb-content-secondary: #4f525b;
+    --hb-content-tertiary: #6a6d76;
+    --hb-content-muted: #9a9da5;
+    --hb-border: #e3e3dd;
+    --hb-border-strong: #cdcdc5;
+    --hb-hero-from: #0d0e12;
+    --hb-hero-to: #0d0e12;
+    --hb-on-hero: #f5f6f8;
+    --hb-on-hero-dim: rgba(245, 246, 248, 0.62);
+    --hb-hero-track: rgba(245, 246, 248, 0.14);
+    --hb-on-field-dim: rgba(255, 255, 255, 0.86);
+    --hb-success: #12935a;
+    --hb-success-soft: rgba(18, 147, 90, 0.12);
+    --hb-error: #d93a3a;
+    --hb-error-soft: rgba(217, 58, 58, 0.1);
+    --hb-warning: #b97300;
+    --hb-warning-soft: rgba(185, 115, 0, 0.12);
+    --hb-info: #1a56f0;
+    --hb-info-soft: rgba(26, 86, 240, 0.1);
+    --hb-badge-breakfast: #d98f00;
+    --hb-badge-breakfast-soft: rgba(217, 143, 0, 0.13);
+    --hb-badge-lunch: #12935a;
+    --hb-badge-lunch-soft: rgba(18, 147, 90, 0.12);
+    --hb-badge-dinner: #1a56f0;
+    --hb-badge-dinner-soft: rgba(26, 86, 240, 0.1);
+    --hb-badge-snack: #f25c3a;
+    --hb-badge-snack-soft: rgba(242, 92, 58, 0.12);
 
-    /* Text hierarchy */
-    --hb-content-primary: #12151a;
-    --hb-content-secondary: #565c66;
-    --hb-content-tertiary: #6b727d;
-    --hb-content-muted: #9aa1ac;
-
-    /* Borders */
-    --hb-border: #e3e6ea;
-    --hb-border-strong: #d2d7de;
-
-    /* Dark "feature" cards — energy budget, active workout, membership */
-    --hb-hero-from: #1b2027;
-    --hb-hero-to: #0b0e12;
-    --hb-on-hero: #f2f4f7;
-    --hb-on-hero-dim: rgba(242, 244, 247, 0.58);
-    --hb-hero-track: rgba(242, 244, 247, 0.1);
-
-    /* Feedback (error is a warm coral, never a pure red) */
-    --hb-success: #2e9f66;
-    --hb-success-soft: rgba(46, 159, 102, 0.12);
-    --hb-error: #e1553c;
-    --hb-error-soft: rgba(225, 85, 60, 0.1);
-    --hb-warning: #d6971f;
-    --hb-warning-soft: rgba(214, 151, 31, 0.12);
-    --hb-info: #4e6bf0;
-    --hb-info-soft: rgba(78, 107, 240, 0.1);
-
-    /* Meal-type badges */
-    --hb-badge-breakfast: #e39a2e;
-    --hb-badge-breakfast-soft: rgba(227, 154, 46, 0.12);
-    --hb-badge-lunch: #2e9f66;
-    --hb-badge-lunch-soft: rgba(46, 159, 102, 0.12);
-    --hb-badge-dinner: #8e7bf0;
-    --hb-badge-dinner-soft: rgba(142, 123, 240, 0.12);
-    --hb-badge-snack: #ec6a88;
-    --hb-badge-snack-soft: rgba(236, 106, 136, 0.12);
-
-    /* gluestack-ui v5 semantic tokens (RGB triplets).
-       Kept in sync with gluestack-ui-provider/config.ts */
-    --primary: 34 211 238;
-    --primary-foreground: 14 26 28;
+    --primary: 26 86 240;
+    --primary-foreground: 255 255 255;
     --card: 255 255 255;
-    --secondary: 78 107 240;
+    --secondary: 47 98 242;
     --secondary-foreground: 255 255 255;
-    --background: 244 245 247;
+    --background: 245 245 242;
     --popover: 255 255 255;
-    --popover-foreground: 18 21 26;
-    --muted: 235 237 241;
-    --muted-foreground: 107 114 125;
-    --destructive: 225 85 60;
-    --foreground: 18 21 26;
-    --input: 235 237 241;
-    --ring: 210 215 222;
-    --accent: 235 237 241;
-    --accent-foreground: 18 21 26;
+    --popover-foreground: 13 14 18;
+    --muted: 236 236 231;
+    --muted-foreground: 106 109 118;
+    --destructive: 217 58 58;
+    --foreground: 13 14 18;
+    --input: 236 236 231;
+    --ring: 205 205 197;
+    --accent: 236 236 231;
+    --accent-foreground: 13 14 18;
   }
 }
 
 /* Dark scheme — follows RN Appearance (in-app toggle or OS setting).
-   Canvas is a cool charcoal; accent semantics are identical across
-   themes. */
+   Pure-black canvas (matches the app icon), graphite surfaces. Accent
+   semantics are identical across themes. */
 @media (prefers-color-scheme: dark) {
   :root {
-    --hb-brand-primary: #3ee0f0;
-    --hb-brand-secondary: #7a93ff;
-    --hb-brand-blue: #4b7bff;
-    --hb-brand-accent: #a594ff;
-    --hb-brand-accent-soft: #2a2540;
-    --hb-brand-accent-border: rgba(165, 148, 255, 0.35);
-    --hb-brand-primary-soft: #123338;
-    --hb-brand-dark: #101317;
-    --hb-brand-light: #f2f4f7;
-    --hb-on-accent: #0a1517;
-    --hb-brand-primary-light: #7cebf7;
-    /* Bright cyan reads as-is on dark — same value as the fill */
-    --hb-brand-primary-dark: #3ee0f0;
-    --hb-brand-secondary-light: #93a8ff;
-    --hb-brand-secondary-dark: #5a76e6;
+    --hb-brand-primary: #1a56f0;
+    --hb-brand-primary-dark: #6c97ff;
+    --hb-brand-primary-light: #8cadff;
+    --hb-brand-primary-soft: #0f1c45;
+    --hb-brand-secondary: #6c97ff;
+    --hb-brand-secondary-light: #8cadff;
+    --hb-brand-secondary-dark: #4f86ff;
+    --hb-brand-blue: #4f86ff;
+    --hb-field-deep: #0b3fd4;
+    --hb-field-tint: #3d74ff;
+    --hb-brand-accent: #b48bff;
+    --hb-brand-accent-soft: #1e1433;
+    --hb-brand-accent-border: rgba(180, 139, 255, 0.35);
+    --hb-brand-dark: #050506;
+    --hb-brand-light: #f2f3f5;
+    --hb-on-accent: #ffffff;
+    --hb-surface: #101114;
+    --hb-surface-elevated: #1c1e24;
+    --hb-surface-sunken: #16181c;
+    --hb-content-primary: #f2f3f5;
+    --hb-content-secondary: #b0b3bd;
+    --hb-content-tertiary: #8e929d;
+    --hb-content-muted: #5e626d;
+    --hb-border: #202228;
+    --hb-border-strong: #32353d;
+    --hb-hero-from: #17181d;
+    --hb-hero-to: #17181d;
+    --hb-on-hero: #f5f6f8;
+    --hb-on-hero-dim: rgba(245, 246, 248, 0.62);
+    --hb-hero-track: rgba(245, 246, 248, 0.14);
+    --hb-on-field-dim: rgba(255, 255, 255, 0.86);
+    --hb-success: #3ddc97;
+    --hb-success-soft: rgba(61, 220, 151, 0.14);
+    --hb-error: #ff6b6b;
+    --hb-error-soft: rgba(255, 107, 107, 0.15);
+    --hb-warning: #ffc21a;
+    --hb-warning-soft: rgba(255, 194, 26, 0.15);
+    --hb-info: #6c97ff;
+    --hb-info-soft: rgba(108, 151, 255, 0.16);
+    --hb-badge-breakfast: #ffc21a;
+    --hb-badge-breakfast-soft: rgba(255, 194, 26, 0.15);
+    --hb-badge-lunch: #3ddc97;
+    --hb-badge-lunch-soft: rgba(61, 220, 151, 0.14);
+    --hb-badge-dinner: #6c97ff;
+    --hb-badge-dinner-soft: rgba(108, 151, 255, 0.16);
+    --hb-badge-snack: #ff7a59;
+    --hb-badge-snack-soft: rgba(255, 122, 89, 0.15);
 
-    --hb-surface: #1a1e24;
-    --hb-surface-elevated: #242a32;
-    --hb-surface-sunken: #20242b;
-
-    --hb-content-primary: #f2f4f7;
-    --hb-content-secondary: #a9b0ba;
-    --hb-content-tertiary: #8b929d;
-    --hb-content-muted: #6d7480;
-
-    --hb-border: #262b33;
-    --hb-border-strong: #333944;
-
-    --hb-hero-from: #1a1f26;
-    --hb-hero-to: #080a0e;
-    --hb-on-hero: #f2f4f7;
-    --hb-on-hero-dim: rgba(242, 244, 247, 0.58);
-    --hb-hero-track: rgba(242, 244, 247, 0.1);
-
-    --hb-success: #37c07e;
-    --hb-success-soft: rgba(55, 192, 126, 0.15);
-    --hb-error: #f26b52;
-    --hb-error-soft: rgba(242, 107, 82, 0.15);
-    --hb-warning: #e7ae3f;
-    --hb-warning-soft: rgba(231, 174, 63, 0.15);
-    --hb-info: #7a93ff;
-    --hb-info-soft: rgba(122, 147, 255, 0.16);
-
-    --hb-badge-breakfast: #eeaa4a;
-    --hb-badge-breakfast-soft: rgba(238, 170, 74, 0.15);
-    --hb-badge-lunch: #37c07e;
-    --hb-badge-lunch-soft: rgba(55, 192, 126, 0.15);
-    --hb-badge-dinner: #a594ff;
-    --hb-badge-dinner-soft: rgba(165, 148, 255, 0.15);
-    --hb-badge-snack: #f284a0;
-    --hb-badge-snack-soft: rgba(242, 132, 160, 0.15);
-
-    --primary: 62 224 240;
-    --primary-foreground: 10 21 23;
-    --card: 26 30 36;
-    --secondary: 122 147 255;
-    --secondary-foreground: 243 241 234;
-    --background: 16 19 23;
-    --popover: 26 30 36;
-    --popover-foreground: 242 244 247;
-    --muted: 36 42 50;
-    --muted-foreground: 139 146 157;
-    --destructive: 242 107 82;
-    --foreground: 242 244 247;
-    --input: 36 42 50;
-    --ring: 51 57 68;
-    --accent: 36 42 50;
-    --accent-foreground: 242 244 247;
+    --primary: 26 86 240;
+    --primary-foreground: 255 255 255;
+    --card: 16 17 20;
+    --secondary: 108 151 255;
+    --secondary-foreground: 5 5 6;
+    --background: 5 5 6;
+    --popover: 16 17 20;
+    --popover-foreground: 242 243 245;
+    --muted: 28 30 36;
+    --muted-foreground: 142 146 157;
+    --destructive: 255 107 107;
+    --foreground: 242 243 245;
+    --input: 28 30 36;
+    --ring: 50 53 61;
+    --accent: 28 30 36;
+    --accent-foreground: 242 243 245;
   }
 }
 
 /* Utility-facing tokens — var() chains keep them runtime-switchable */
 @theme inline {
   --color-brand-primary: var(--hb-brand-primary);
+  --color-brand-primary-dark: var(--hb-brand-primary-dark);
+  --color-brand-primary-light: var(--hb-brand-primary-light);
+  --color-brand-primary-soft: var(--hb-brand-primary-soft);
   --color-brand-secondary: var(--hb-brand-secondary);
+  --color-brand-secondary-light: var(--hb-brand-secondary-light);
+  --color-brand-secondary-dark: var(--hb-brand-secondary-dark);
   --color-brand-blue: var(--hb-brand-blue);
+  --color-field-deep: var(--hb-field-deep);
+  --color-field-tint: var(--hb-field-tint);
   --color-brand-accent: var(--hb-brand-accent);
   --color-brand-accent-soft: var(--hb-brand-accent-soft);
   --color-brand-accent-border: var(--hb-brand-accent-border);
-  --color-brand-primary-soft: var(--hb-brand-primary-soft);
   --color-brand-dark: var(--hb-brand-dark);
   --color-brand-light: var(--hb-brand-light);
   --color-on-accent: var(--hb-on-accent);
-  --color-brand-primary-light: var(--hb-brand-primary-light);
-  --color-brand-primary-dark: var(--hb-brand-primary-dark);
-  --color-brand-secondary-light: var(--hb-brand-secondary-light);
-  --color-brand-secondary-dark: var(--hb-brand-secondary-dark);
   --color-surface: var(--hb-surface);
   --color-surface-elevated: var(--hb-surface-elevated);
   --color-surface-sunken: var(--hb-surface-sunken);
@@ -214,6 +194,7 @@
   --color-on-hero: var(--hb-on-hero);
   --color-on-hero-dim: var(--hb-on-hero-dim);
   --color-hero-track: var(--hb-hero-track);
+  --color-on-field-dim: var(--hb-on-field-dim);
   --color-success: var(--hb-success);
   --color-success-soft: var(--hb-success-soft);
   --color-error: var(--hb-error);
@@ -248,6 +229,18 @@
   --color-accent-foreground: rgb(var(--accent-foreground));
 }
 
+/* Shape scale. Tighter than the soft-pill era on purpose: controls 12-14,
+   rows 14, panels 20, sheets 28; chips and buttons are full pills. Static
+   values, so a plain @theme (not inline) is fine. These override the
+   Tailwind defaults, so every existing rounded-* class follows. */
+@theme {
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.625rem;
+  --radius-2xl: 0.875rem;
+  --radius-3xl: 1.25rem;
+  --radius-4xl: 1.75rem;
+}
+
 /* Web fallback: the android/ios media blocks below never match in the
    browser, so without a root definition var(--font-display) resolves to
    nothing. Native overrides via the platform blocks that follow. */
@@ -255,19 +248,19 @@
   --font-mono: monospace;
   --font-rounded: normal;
   --font-serif: serif;
-  --font-sans: HankenGrotesk_400Regular;
-  /* Display face — screen titles, card titles and ALL numerals */
-  --font-display: SchibstedGrotesk_700Bold;
+  --font-sans: Figtree_400Regular;
+  /* Display face — screen titles, row titles and ALL numerals */
+  --font-display: Unbounded_700Bold;
 }
 
-/* Platform-specific font families — Hanken Grotesk body / Schibsted display */
+/* Platform-specific font families — Figtree text / Unbounded display */
 @media android {
   :root {
     --font-mono: monospace;
     --font-rounded: normal;
     --font-serif: serif;
-    --font-sans: HankenGrotesk_400Regular;
-    --font-display: SchibstedGrotesk_700Bold;
+    --font-sans: Figtree_400Regular;
+    --font-display: Unbounded_700Bold;
   }
 }
 
@@ -275,9 +268,9 @@
   :root {
     --font-mono: ui-monospace;
     --font-serif: ui-serif;
-    --font-sans: HankenGrotesk_400Regular;
+    --font-sans: Figtree_400Regular;
     --font-rounded: ui-rounded;
-    --font-display: SchibstedGrotesk_700Bold;
+    --font-display: Unbounded_700Bold;
   }
 }
 
@@ -288,52 +281,57 @@
    below) takes precedence over it. */
 @layer base {
   .font-app {
-    font-family: HankenGrotesk_400Regular;
+    font-family: Figtree_400Regular;
   }
 }
 
 /* expo-google-fonts registers each static weight as its own family name
-   (HankenGrotesk_700Bold etc.) — font-weight alone never switches faces on
-   native. Pair each Tailwind weight utility with its matching Hanken face.
+   (Figtree_700Bold etc.) — font-weight alone never switches faces on
+   native. Pair each Tailwind weight utility with its matching Figtree face.
    Unlayered on purpose: these must win over both .font-app (base layer) and
    the generated font-weight utilities they extend. */
 .font-normal {
-  font-family: HankenGrotesk_400Regular;
+  font-family: Figtree_400Regular;
 }
 .font-medium {
-  font-family: HankenGrotesk_500Medium;
+  font-family: Figtree_500Medium;
 }
 .font-semibold {
-  font-family: HankenGrotesk_600SemiBold;
+  font-family: Figtree_600SemiBold;
 }
 .font-bold {
-  font-family: HankenGrotesk_700Bold;
+  font-family: Figtree_700Bold;
 }
 .font-extrabold {
-  font-family: HankenGrotesk_800ExtraBold;
+  font-family: Figtree_800ExtraBold;
 }
 .font-black {
-  font-family: HankenGrotesk_900Black;
+  font-family: Figtree_900Black;
 }
 
-/* Schibsted Grotesk display faces — screen titles, card titles, stat and
-   hero numerals. Mixed case (never all-caps headlines); pair with negative
-   letter-spacing at large sizes. Literal + unlayered like the weight classes
-   above: the var-based `font-display` utility never materializes as a CSS
-   rule on web, so it would silently fall back to the system stack there. */
+/* Unbounded display faces — screen titles, row titles, stat and hero
+   numerals. Wide, so DisplayText scales sizes down to compensate. Mixed case
+   (never all-caps headlines); tighten tracking at large sizes. Literal +
+   unlayered like the weight classes above: the var-based `font-display`
+   utility never materializes as a CSS rule on web, so it would silently fall
+   back to the system stack there. */
 .font-display {
-  font-family: SchibstedGrotesk_700Bold;
+  font-family: Unbounded_700Bold;
+}
+.font-display-medium {
+  font-family: Unbounded_500Medium;
 }
 .font-display-semibold {
-  font-family: SchibstedGrotesk_600SemiBold;
+  font-family: Unbounded_600SemiBold;
 }
 .font-display-extrabold {
-  font-family: SchibstedGrotesk_800ExtraBold;
+  font-family: Unbounded_800ExtraBold;
+}
+.font-display-black {
+  font-family: Unbounded_900Black;
 }
 
-/* Orbitron — the ZYRON brand voice. Taglines and brand lines ONLY; it is a
-   wide geometric display face and turns to mush in paragraphs or at small
-   sizes. Literal + unlayered for the same reason as the display faces. */
+/* Brand voice — taglines and brand lines. Same face as display, medium. */
 .font-brand {
-  font-family: Orbitron_500Medium;
+  font-family: Unbounded_500Medium;
 }

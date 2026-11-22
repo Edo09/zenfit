@@ -11,9 +11,8 @@
     "lint": "expo lint"
   },
   "dependencies": {
-    "@expo-google-fonts/hanken-grotesk": "^0.4.3",
-    "@expo-google-fonts/orbitron": "^0.4.2",
-    "@expo-google-fonts/schibsted-grotesk": "^0.4.2",
+    "@expo-google-fonts/figtree": "^0.4.1",
+    "@expo-google-fonts/unbounded": "^0.4.1",
     "@expo/html-elements": "^57.0.0",
     "@gluestack-ui/core": "^5.0.15",
     "@gluestack-ui/utils": "^5.0.6",

@@ -47,16 +47,17 @@
         "expo-font",
         {
           "fonts": [
-            "node_modules/@expo-google-fonts/hanken-grotesk/400Regular/HankenGrotesk_400Regular.ttf",
-            "node_modules/@expo-google-fonts/hanken-grotesk/500Medium/HankenGrotesk_500Medium.ttf",
-            "node_modules/@expo-google-fonts/hanken-grotesk/600SemiBold/HankenGrotesk_600SemiBold.ttf",
-            "node_modules/@expo-google-fonts/hanken-grotesk/700Bold/HankenGrotesk_700Bold.ttf",
-            "node_modules/@expo-google-fonts/hanken-grotesk/800ExtraBold/HankenGrotesk_800ExtraBold.ttf",
-            "node_modules/@expo-google-fonts/hanken-grotesk/900Black/HankenGrotesk_900Black.ttf",
-            "node_modules/@expo-google-fonts/orbitron/500Medium/Orbitron_500Medium.ttf",
-            "node_modules/@expo-google-fonts/schibsted-grotesk/600SemiBold/SchibstedGrotesk_600SemiBold.ttf",
-            "node_modules/@expo-google-fonts/schibsted-grotesk/700Bold/SchibstedGrotesk_700Bold.ttf",
-            "node_modules/@expo-google-fonts/schibsted-grotesk/800ExtraBold/SchibstedGrotesk_800ExtraBold.ttf"
+            "node_modules/@expo-google-fonts/figtree/400Regular/Figtree_400Regular.ttf",
+            "node_modules/@expo-google-fonts/figtree/500Medium/Figtree_500Medium.ttf",
+            "node_modules/@expo-google-fonts/figtree/600SemiBold/Figtree_600SemiBold.ttf",
+            "node_modules/@expo-google-fonts/figtree/700Bold/Figtree_700Bold.ttf",
+            "node_modules/@expo-google-fonts/figtree/800ExtraBold/Figtree_800ExtraBold.ttf",
+            "node_modules/@expo-google-fonts/figtree/900Black/Figtree_900Black.ttf",
+            "node_modules/@expo-google-fonts/unbounded/500Medium/Unbounded_500Medium.ttf",
+            "node_modules/@expo-google-fonts/unbounded/600SemiBold/Unbounded_600SemiBold.ttf",
+            "node_modules/@expo-google-fonts/unbounded/700Bold/Unbounded_700Bold.ttf",
+            "node_modules/@expo-google-fonts/unbounded/800ExtraBold/Unbounded_800ExtraBold.ttf",
+            "node_modules/@expo-google-fonts/unbounded/900Black/Unbounded_900Black.ttf"
           ]
         }
       ],

@@ -93,7 +93,7 @@ export function OfflineBanner() {
             {online
               ? t("common.syncing")
               : pending > 0
-                ? `${t("common.offlineBanner")} · ${t("common.pendingChanges", { count: pending })}`
+                ? `${t("common.offlineBanner")}, ${t("common.pendingChanges", { count: pending })}`
                 : t("common.offlineBanner")}
           </Text>
         </View>

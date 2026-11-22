@@ -13,14 +13,15 @@ type ChipProps = {
   selected?: boolean;
   onPress?: () => void;
   icon?: IconName;
-  /** "ai" paints the violet AI family instead of the neutral/cyan one. */
+  /** "ai" paints the violet AI family instead of the neutral/cobalt one. */
   tone?: ChipTone;
   className?: string;
 };
 
 /**
- * Rounded pill filter/tag. Unselected = surface + hairline; selected = the
- * cyan-soft tint with cyan-deep label (violet-soft/violet for AI).
+ * Pill filter/tag. Unselected = transparent + strong hairline; selected =
+ * cobalt fill with a white label (violet-soft/violet for AI). Selection is a
+ * fill change, not just a tint, so it reads at a glance.
  */
 export function Chip({
   label,
@@ -36,19 +37,19 @@ export function Chip({
   const container = ai
     ? "bg-brand-accent-soft border border-brand-accent-border"
     : selected
-      ? "bg-brand-primary-soft border border-brand-primary"
-      : "bg-surface border border-border";
+      ? "bg-brand-primary border border-brand-primary"
+      : "bg-transparent border border-border-strong";
 
   const labelClass = ai
     ? "text-brand-accent"
     : selected
-      ? "text-brand-primary-dark"
+      ? "text-on-accent"
       : "text-content-secondary";
 
   const iconColor = ai
     ? colors.brandAccent
     : selected
-      ? colors.brandPrimaryDark
+      ? colors.onAccent
       : colors.contentTertiary;
 
   return (
@@ -62,7 +63,7 @@ export function Chip({
     >
       <View className="flex-row items-center gap-1.5">
         {icon != null && <Icon name={icon} size={14} color={iconColor} />}
-        <Text className={cn("text-sm font-semibold", labelClass)}>{label}</Text>
+        <Text className={cn("text-sm font-bold", labelClass)}>{label}</Text>
       </View>
     </PressableScale>
   );

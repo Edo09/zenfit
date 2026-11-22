@@ -3,8 +3,7 @@ import { useTranslation } from "react-i18next";
 import { SectionList } from "react-native";
 
 import { EmptyState } from "@/src/components/empty-state";
-import { StatCard } from "@/src/components/stat-card";
-import { CapsLabel, Card, ConfirmDialog, DisplayText, useToast } from "@/src/components/ui";
+import { ConfirmDialog, DisplayText, useToast } from "@/src/components/ui";
 import { Icon } from "@/src/components/ui/icon";
 import { useAuth } from "@/src/hooks/use-auth";
 import { useProfile } from "@/src/hooks/use-profile";
@@ -73,84 +72,69 @@ export default function HistoryScreen() {
       <SectionList
         sections={sections}
         keyExtractor={(item) => item.id}
-        contentContainerStyle={{ paddingHorizontal: 20, paddingVertical: 16, gap: 10 }}
+        contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 16, paddingBottom: 130 }}
         stickySectionHeadersEnabled={false}
         ListHeaderComponent={
           logs.length > 0 ? (
-            <View className="flex-row gap-3 mb-2">
-              <StatCard
-                compact
-                icon="check-circle"
-                label={t("progress.sesiones")}
-                value={logs.length}
-              />
-              <StatCard
-                compact
-                icon="clock"
-                label={t("progress.entrenados")}
+            <View className="flex-row pb-6">
+              <Trio value={String(logs.length)} label={t("progress.sesiones")} />
+              <View style={{ width: 1, backgroundColor: colors.border }} />
+              <Trio
                 value={formatMinutes(trainedMinutes(logs, profile))}
+                label={t("progress.entrenados")}
               />
-              <StatCard
-                compact
-                icon="dumbbell"
+              <View style={{ width: 1, backgroundColor: colors.border }} />
+              <Trio
+                value={String(totalExercises)}
                 label={t("progress.ejercicios", { count: totalExercises })}
-                value={totalExercises}
               />
             </View>
           ) : null
         }
         renderSectionHeader={({ section }) => (
-          <CapsLabel size={10} className="pt-4 pb-1">
-            {section.title}
-          </CapsLabel>
+          <View className="pb-1 pt-6">
+            <DisplayText size={19}>{section.title}</DisplayText>
+          </View>
         )}
-        renderItem={({ item }) => (
-          <View className="mb-2.5">
-            <Card className="flex-row items-start gap-3.5 px-4 py-4">
-              <View className="h-10 w-10 items-center justify-center rounded-2xl bg-brand-primary-soft">
-                <Icon name="dumbbell" size={18} color={colors.brandPrimaryDark} />
-              </View>
-              <View className="flex-1 gap-1">
-                <DisplayText size={16} numberOfLines={1}>
-                  {item.routine_name}
-                </DisplayText>
-                <Text className="text-sm text-content-tertiary">{formatDate(item.date)}</Text>
-                {item.duration_minutes != null && (
-                  <View className="mt-1 self-start rounded-full bg-surface-elevated px-3 py-0.5">
-                    <Text
-                      className="text-xs font-semibold text-content-secondary"
-                      style={TABULAR}
-                    >
-                      {t("progress.min", { count: item.duration_minutes })}
-                    </Text>
-                  </View>
-                )}
-                {item.notes != null && item.notes.length > 0 && (
-                  <Text className="mt-1 text-sm text-content-tertiary" selectable>
-                    {item.notes}
-                  </Text>
-                )}
-                {item.completed_exercises != null && item.completed_exercises.length > 0 && (
-                  <View className="mt-2 gap-1 border-t border-border pt-2">
-                    {item.completed_exercises.map((exName, idx) => (
-                      <View key={idx} className="flex-row items-center gap-1.5">
-                        <Icon name="check" size={14} color={colors.brandPrimaryDark} />
-                        <Text className="text-sm text-content-secondary">{exName}</Text>
-                      </View>
-                    ))}
-                  </View>
-                )}
-              </View>
-              <Pressable
-                onPress={() => setPendingDelete(item)}
-                className="p-2"
-                hitSlop={8}
-                accessibilityRole="button"
-                accessibilityLabel={t("progress.deleteLog")}
-              >
-                <Icon name="trash" size={17} color={colors.contentMuted} />
-              </Pressable>
-            </Card>
+        renderItem={({ item, index }) => (
+          <View
+            className="flex-row items-start gap-3 py-4"
+            style={index > 0 ? { borderTopWidth: 1, borderTopColor: colors.border } : undefined}
+          >
+            <View className="flex-1 gap-1">
+              <DisplayText size={17} numberOfLines={1}>
+                {item.routine_name}
+              </DisplayText>
+              <Text className="text-sm text-content-tertiary" style={TABULAR}>
+                {item.duration_minutes != null
+                  ? `${formatDate(item.date)}, ${t("progress.min", { count: item.duration_minutes })}`
+                  : formatDate(item.date)}
+              </Text>
+              {item.notes != null && item.notes.length > 0 && (
+                <Text className="mt-1 text-sm text-content-secondary" selectable>
+                  {item.notes}
+                </Text>
+              )}
+              {item.completed_exercises != null && item.completed_exercises.length > 0 && (
+                <View className="mt-2 gap-1.5">
+                  {item.completed_exercises.map((exName, idx) => (
+                    <View key={idx} className="flex-row items-center gap-2">
+                      <Icon name="check" size={14} color={colors.brandPrimaryDark} />
+                      <Text className="text-sm text-content-secondary">{exName}</Text>
+                    </View>
+                  ))}
+                </View>
+              )}
+            </View>
+            <Pressable
+              onPress={() => setPendingDelete(item)}
+              className="p-2"
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel={t("progress.deleteLog")}
+            >
+              <Icon name="trash" size={17} color={colors.contentMuted} />
+            </Pressable>
           </View>
         )}
         ListEmptyComponent={
@@ -175,6 +159,19 @@ export default function HistoryScreen() {
         onConfirm={handleConfirmDelete}
         onClose={() => setPendingDelete(null)}
       />
+    </View>
+  );
+}
+
+function Trio({ value, label }: { value: string; label: string }) {
+  return (
+    <View className="flex-1 items-center gap-0.5">
+      <DisplayText size={24} tabular>
+        {value}
+      </DisplayText>
+      <Text className="text-xs text-content-tertiary" numberOfLines={1}>
+        {label}
+      </Text>
     </View>
   );
 }

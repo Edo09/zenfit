@@ -23,15 +23,13 @@ import {
   ConfirmDialog,
   DisplayText,
   ErrorState,
-  FAB,
-  HeaderPanel,
   Input,
+  ScreenTitle,
   useToast,
 } from "@/src/components/ui";
 import { useProgressDashboard } from "@/src/hooks/use-progress-dashboard";
 import { useRefreshOnFocus } from "@/src/hooks/use-refresh-on-focus";
 import { useRoutines } from "@/src/hooks/use-routines";
-import { staggered } from "@/src/lib/motion";
 import { useColors } from "@/src/theme/colors";
 import { Pressable, Text, View } from "@/src/tw";
 import { AnimatedView } from "@/src/tw/animated";
@@ -121,17 +119,13 @@ export default function ProgressScreen() {
         behavior="padding"
         keyboardVerticalOffset={Platform.OS === "ios" ? headerHeight : 0}
       >
-        <HeaderPanel>
-          <DisplayText size={27}>{t("tabs.progress")}</DisplayText>
-        </HeaderPanel>
         <RAnimated.ScrollView
           contentInsetAdjustmentBehavior="automatic"
-          // paddingBottom clears the floating dock plus the FAB above it
+          // paddingBottom clears the floating chevron button
           contentContainerStyle={{
             paddingHorizontal: 20,
             paddingTop: 4,
-            gap: 12,
-            paddingBottom: 170,
+            paddingBottom: 130,
           }}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
@@ -145,13 +139,22 @@ export default function ProgressScreen() {
             />
           }
         >
+          <ScreenTitle
+            title={t("tabs.progress")}
+            right={
+              <Button size="sm" variant="secondary" icon="plus" onPress={() => setShowLogForm(true)}>
+                {t("progress.logShort")}
+              </Button>
+            }
+          />
+
           {!isEmpty && (
-            <AnimatedView entering={staggered(0)}>
+            <AnimatedView className="pb-5">
               <PeriodToggle value={periodo} onChange={setPeriodo} />
             </AnimatedView>
           )}
 
-          <AnimatedView entering={staggered(1)}>
+          <AnimatedView>
             <HeroCard
               periodo={periodo}
               hero={dashboard.hero}
@@ -160,7 +163,7 @@ export default function ProgressScreen() {
             />
           </AnimatedView>
 
-          <AnimatedView entering={staggered(2)}>
+          <AnimatedView>
             <WeightCard
               weight={dashboard.weight}
               profile={dashboard.profile}
@@ -170,7 +173,7 @@ export default function ProgressScreen() {
 
           {!isEmpty && (
             <>
-              <AnimatedView entering={staggered(3)}>
+              <AnimatedView>
                 <StrengthCard
                   weekVolume={dashboard.strength.weekVolume}
                   series={dashboard.strength.series}
@@ -180,11 +183,11 @@ export default function ProgressScreen() {
                 />
               </AnimatedView>
 
-              <AnimatedView entering={staggered(4)}>
+              <AnimatedView>
                 <NutritionCard periodo={periodo} nutrition={dashboard.nutrition} />
               </AnimatedView>
 
-              <AnimatedView entering={staggered(5)}>
+              <AnimatedView>
                 <MusclesCard
                   periodo={periodo}
                   rows={dashboard.muscles.rows}
@@ -193,12 +196,12 @@ export default function ProgressScreen() {
               </AnimatedView>
 
               {(dashboard.insight != null || dashboard.aiInsight != null) && (
-                <AnimatedView entering={staggered(6)}>
+                <AnimatedView>
                   <InsightCard insight={dashboard.insight} ai={dashboard.aiInsight} />
                 </AnimatedView>
               )}
 
-              <AnimatedView entering={staggered(6)}>
+              <AnimatedView>
                 <AchievementChips chips={dashboard.logros} />
               </AnimatedView>
             </>
@@ -208,7 +211,7 @@ export default function ProgressScreen() {
             <NutritionCard periodo={periodo} nutrition={dashboard.nutrition} />
           )}
 
-          <AnimatedView entering={staggered(6)}>
+          <AnimatedView>
             <HistorySection
               logs={dashboard.logs}
               onDelete={setPendingDelete}
@@ -313,15 +316,6 @@ export default function ProgressScreen() {
           </Pressable>
         </KeyboardAvoidingView>
       </Modal>
-
-      {!showLogForm && (
-        <FAB
-          icon="plus"
-          label={t("progress.logWorkout")}
-          onPress={() => setShowLogForm(true)}
-          accessibilityLabel={t("progress.logWorkout")}
-        />
-      )}
 
       <ConfirmDialog
         visible={pendingDelete != null}

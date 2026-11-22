@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { CoachSection } from "@/src/components/coach-section";
-import { Button, CapsLabel, Card, Input, Screen, useToast } from "@/src/components/ui";
+import { Button, DisplayText, Input, Screen, useToast } from "@/src/components/ui";
 import { Icon, type IconName } from "@/src/components/ui/icon";
 import { useAuth } from "@/src/hooks/use-auth";
 import { setLanguage } from "@/src/i18n";
@@ -24,7 +24,7 @@ type RowProps = {
   danger?: boolean;
 };
 
-// Preference row: icon tile, label left, current value + chevron right.
+// Preference row: bare icon, label left, current value + chevron right.
 // Tapping cycles the setting (all three prefs are binary toggles today).
 function SettingsRow({ icon, label, value, onPress, last = false, danger = false }: RowProps) {
   const colors = useColors();
@@ -34,12 +34,12 @@ function SettingsRow({ icon, label, value, onPress, last = false, danger = false
       disabled={onPress == null}
       accessibilityRole={onPress != null ? "button" : undefined}
       accessibilityLabel={value != null ? `${label}: ${value}` : label}
-      className={`flex-row items-center gap-3 py-3.5 ${last ? "" : "border-b border-border"}`}
+      className={`flex-row items-center gap-3.5 py-4 ${last ? "" : "border-b border-border"}`}
     >
-      <View className="h-9 w-9 items-center justify-center rounded-2xl bg-surface-elevated">
+      <View className="w-6 items-center">
         <Icon
           name={icon}
-          size={17}
+          size={20}
           color={danger ? colors.error : colors.contentSecondary}
         />
       </View>
@@ -153,10 +153,10 @@ export default function SettingsScreen() {
   const { user, signOut } = useAuth();
 
   return (
-    <Screen keyboard contentContainerClassName="gap-5 pb-28">
-      <View className="gap-2">
-        <CapsLabel size={10}>{t("settings.preferences")}</CapsLabel>
-        <Card className="py-0">
+    <Screen keyboard contentContainerClassName="gap-8 pb-28">
+      <View>
+        <DisplayText size={20}>{t("settings.preferences")}</DisplayText>
+        <View>
           <SettingsRow
             icon={isDark ? "moon" : "sun"}
             label={t("settings.theme")}
@@ -176,19 +176,19 @@ export default function SettingsScreen() {
             onPress={() => void setWeightUnit(weightUnit === "kg" ? "lb" : "kg")}
             last
           />
-        </Card>
+        </View>
       </View>
 
       {/* Coach + membership (read-only, coach manages on web) */}
       <CoachSection />
 
-      <View className="gap-2">
-        <CapsLabel size={10}>{t("settings.account")}</CapsLabel>
-        <Card className="py-0">
+      <View>
+        <DisplayText size={20}>{t("settings.account")}</DisplayText>
+        <View>
           <SettingsRow icon="mail" label={t("settings.email")} value={user?.email ?? "—"} />
           <ChangePasswordRows last={false} />
           <SettingsRow icon="log-out" label={t("auth.signOut")} onPress={signOut} danger last />
-        </Card>
+        </View>
       </View>
     </Screen>
   );

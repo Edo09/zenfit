@@ -5,6 +5,7 @@ import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { Button, Card, Chip, Input, Screen, useToast } from "@/src/components/ui";
+import { capitalize } from "@/src/utils/text";
 import { useMeals } from "@/src/hooks/use-meals";
 import { mealPhotoUrl } from "@/src/services/meal-photos";
 import { useColors } from "@/src/theme/colors";
@@ -122,7 +123,7 @@ export default function EditFoodScreen() {
             {MEAL_SLOTS.map((type) => (
               <Chip
                 key={type}
-                label={t(`meals.${type}`, { defaultValue: type })}
+                label={capitalize(t(`meals.${type}`, { defaultValue: type }))}
                 selected={mealType === type}
                 onPress={() => setMealType(type)}
               />

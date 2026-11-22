@@ -1,7 +1,7 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
 
-import { CapsLabel, Card, DisplayText } from "@/src/components/ui";
+import { CapsLabel, DisplayText, Section } from "@/src/components/ui";
 import { kgToUnit, kgToUnit1, useWeightUnit } from "@/src/lib/weight-unit";
 import { useColors } from "@/src/theme/colors";
 import { Text, View } from "@/src/tw";
@@ -42,7 +42,7 @@ export function StrengthCard({
     kgToUnit1(kg, unit).toLocaleString(locale, { maximumFractionDigits: 1 });
 
   return (
-    <Card className="gap-3">
+    <Section>
       <View className="flex-row items-center justify-between">
         <DisplayText size={17}>{t("progress.fuerzaVolumen")}</DisplayText>
         <Text className="text-[11px] text-content-muted">
@@ -123,6 +123,6 @@ export function StrengthCard({
           ))
         )}
       </View>
-    </Card>
+    </Section>
   );
 }

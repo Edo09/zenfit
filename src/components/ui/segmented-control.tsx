@@ -12,8 +12,10 @@ export type Segment = {
 };
 
 /**
- * Habbito segmented control: a pill row on a sunken track. Active = ink fill
- * with canvas-colored label; inactive = transparent + secondary ink.
+ * Segmented control: a pill row on a sunken track. Active = ink fill with a
+ * canvas-colored label (a deliberate black/white inversion, not cobalt —
+ * cobalt is reserved for the screen's primary action); inactive =
+ * transparent + secondary ink.
  */
 export function SegmentedControl({
   segments,
@@ -29,7 +31,7 @@ export function SegmentedControl({
   return (
     <View
       className={cn(
-        "flex-row rounded-full bg-surface-elevated border border-border p-1",
+        "flex-row rounded-full bg-surface-elevated p-1",
         className,
       )}
     >
@@ -53,7 +55,7 @@ export function SegmentedControl({
           >
             <Text
               className={cn(
-                "text-sm font-display-semibold",
+                "text-sm font-bold",
                 active ? "text-brand-dark" : "text-content-secondary",
               )}
               numberOfLines={1}

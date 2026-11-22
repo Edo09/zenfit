@@ -3,8 +3,8 @@ import { router } from "expo-router";
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { BrandMark } from "@/src/components/brand-mark";
-import { Button, DisplayText, Input, Screen } from "@/src/components/ui";
+import { AuthHeader } from "@/src/components/auth-header";
+import { Button, Input, Screen } from "@/src/components/ui";
 import { useAuth } from "@/src/hooks/use-auth";
 import { Text, View } from "@/src/tw";
 
@@ -59,17 +59,11 @@ export default function Register() {
   };
 
   return (
-    <Screen keyboard contentContainerClassName="flex-1 justify-center px-6 py-12 gap-0">
-      {/* ZYRON lockup, matching the login screen */}
-      <View className="items-center gap-4 mb-10">
-        <BrandMark size={132} />
-        <DisplayText size={24} className="text-center">
-          {t("auth.createAccount")}
-        </DisplayText>
-      </View>
+    <Screen keyboard contentContainerClassName="px-0 py-0 pb-10 gap-0">
+      <AuthHeader line={t("auth.createAccount")} />
 
       {confirmEmailSent ? (
-        <View className="gap-4">
+        <View className="gap-4 px-6 pt-8">
           <View className="bg-success-soft rounded-2xl p-4 gap-1">
             <Text className="text-success font-bold">{t("auth.confirmEmailTitle")}</Text>
             <Text className="text-content-secondary text-sm">
@@ -81,7 +75,7 @@ export default function Register() {
           </Button>
         </View>
       ) : (
-      <View className="gap-4">
+      <View className="gap-4 px-6 pt-8">
         <Input
           placeholder={t("auth.namePlaceholder")}
           leftIcon="user"

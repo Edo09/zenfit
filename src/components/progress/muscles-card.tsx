@@ -1,7 +1,7 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
 
-import { Card, DisplayText } from "@/src/components/ui";
+import { DisplayText, Section } from "@/src/components/ui";
 import { useColors } from "@/src/theme/colors";
 import { Text, View } from "@/src/tw";
 import type { MuscleAlert, MuscleRow, Periodo } from "@/src/utils/progress";
@@ -28,7 +28,7 @@ export function MusclesCard({ periodo, rows, alert }: MusclesCardProps) {
   const groupName = (group: string) => t(`progress.musculo_${group}`);
 
   return (
-    <Card className="gap-3">
+    <Section>
       <View className="flex-row items-center justify-between">
         <DisplayText size={17}>{t("progress.gruposMusculares")}</DisplayText>
         <Text className="text-[11px] text-content-muted">
@@ -88,6 +88,6 @@ export function MusclesCard({ periodo, rows, alert }: MusclesCardProps) {
           </Text>
         </View>
       )}
-    </Card>
+    </Section>
   );
 }

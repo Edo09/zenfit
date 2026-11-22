@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Linking } from "react-native";
 
 import { MembershipCard } from "@/src/components/membership-card";
-import { Button, Card, DisplayText } from "@/src/components/ui";
+import { Button, DisplayText, Section } from "@/src/components/ui";
 import { useCoach, useHasCoach } from "@/src/hooks/use-coach";
 import { useMembership } from "@/src/hooks/use-membership";
 import { useColors } from "@/src/theme/colors";
@@ -36,7 +36,7 @@ export function CoachSection() {
 
   return (
     <>
-      <Card className="gap-3">
+      <Section className="mt-4">
         <DisplayText size={17}>{t("coach.yourCoach")}</DisplayText>
 
         <View className="flex-row items-center gap-3">
@@ -62,7 +62,7 @@ export function CoachSection() {
             {t("coach.contactWhatsapp")}
           </Button>
         )}
-      </Card>
+      </Section>
 
       <MembershipCard membership={membership} />
     </>

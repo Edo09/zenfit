@@ -13,36 +13,45 @@ import {
 import { Icon, type IconName } from "@/src/components/ui/icon";
 import { Spinner } from "@/src/components/ui/spinner";
 import { DUR, EASE_OUT } from "@/src/lib/motion";
-import { useColors, type PaletteColor } from "@/src/theme/colors";
+import { palettes, useColors, type PaletteColor } from "@/src/theme/colors";
 import { View } from "@/src/tw";
 import { AnimatedView } from "@/src/tw/animated";
 import { cn } from "@/src/utils/cn";
 
-export type ButtonVariant = "primary" | "secondary" | "ghost" | "destructive";
+export type ButtonVariant = "primary" | "secondary" | "ghost" | "destructive" | "inverse" | "ai";
 export type ButtonSize = "sm" | "md" | "lg";
 
 // gluestack variant that most closely matches, then className restores
-// the exact Habbito look on top of it.
+// the exact Ascent look on top of it.
 const VARIANT_GS: Record<ButtonVariant, "default" | "secondary" | "ghost"> = {
   primary: "default",
   secondary: "secondary",
   ghost: "ghost",
   destructive: "default",
+  inverse: "default",
+  ai: "secondary",
 };
 
+// Every button is a pill — the stadium shape of the ZYRON wordmark's "O".
+// "inverse" is a white pill for use ON the cobalt field.
 const VARIANT_CONTAINER: Record<ButtonVariant, string> = {
   primary: "bg-brand-primary",
-  secondary: "bg-surface border border-border-strong",
+  secondary: "bg-transparent border border-border-strong",
   ghost: "bg-transparent",
   destructive: "bg-error-soft",
+  inverse: "bg-white",
+  // Violet outline: the AI family, used only for AI actions
+  ai: "bg-brand-accent-soft border border-brand-accent-border",
 };
 
-// brand-primary is a cyan FILL — its label is ink, never white.
+// brand-primary is a cobalt FILL — its label is white (on-accent).
 const VARIANT_LABEL: Record<ButtonVariant, string> = {
   primary: "text-on-accent",
   secondary: "text-content-primary",
   ghost: "text-brand-primary-dark",
   destructive: "text-error",
+  inverse: "",
+  ai: "text-brand-accent",
 };
 
 const VARIANT_SPINNER: Record<ButtonVariant, PaletteColor> = {
@@ -50,18 +59,20 @@ const VARIANT_SPINNER: Record<ButtonVariant, PaletteColor> = {
   secondary: "contentPrimary",
   ghost: "brandPrimaryDark",
   destructive: "error",
+  inverse: "brandPrimary",
+  ai: "brandAccent",
 };
 
 const SIZE_CONTAINER: Record<ButtonSize, string> = {
   sm: "px-4 py-2.5 rounded-full",
-  md: "px-5 py-3.5 rounded-2xl",
-  lg: "w-full py-4 rounded-2xl",
+  md: "px-6 py-3.5 rounded-full",
+  lg: "w-full py-4 rounded-full",
 };
 
 const SIZE_LABEL: Record<ButtonSize, string> = {
   sm: "text-sm font-bold",
-  md: "text-base font-display",
-  lg: "text-base font-display",
+  md: "text-base font-bold",
+  lg: "text-base font-bold",
 };
 
 const SIZE_ICON: Record<ButtonSize, number> = { sm: 16, md: 18, lg: 20 };
@@ -97,7 +108,8 @@ export function Button({
 }: ButtonProps) {
   const inactive = disabled || loading;
   const colors = useColors();
-  const accentColor = colors[VARIANT_SPINNER[variant]];
+  const accentColor =
+    variant === "inverse" ? palettes.light.brandLight : colors[VARIANT_SPINNER[variant]];
   const scale = useSharedValue(1);
   const pressStyle = useAnimatedStyle(() => ({
     transform: [{ scale: scale.value }],
@@ -137,18 +149,6 @@ export function Button({
         loading && "opacity-70",
         className
       )}
-      // Subtle cyan glow under the primary CTA (spec: 0 8–14px …-8px cyan)
-      style={
-        variant === "primary" && !inactive
-          ? {
-              shadowColor: colors.brandPrimary,
-              shadowOffset: { width: 0, height: 8 },
-              shadowOpacity: 0.45,
-              shadowRadius: 16,
-              elevation: 6,
-            }
-          : undefined
-      }
     >
       {loading ? (
         <View className="py-0.5">
@@ -157,7 +157,10 @@ export function Button({
       ) : (
         <>
           {!iconTrailing && glyph}
-          <ButtonText className={cn(VARIANT_LABEL[variant], SIZE_LABEL[size])}>
+          <ButtonText
+            className={cn(VARIANT_LABEL[variant], SIZE_LABEL[size])}
+            style={variant === "inverse" ? { color: palettes.light.brandLight } : undefined}
+          >
             {children}
           </ButtonText>
           {iconTrailing && glyph}
