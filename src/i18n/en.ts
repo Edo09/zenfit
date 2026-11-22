@@ -293,7 +293,15 @@ export default {
   },
 
   // Settings
-  // Quick actions (the chevron button in the dock)
+  // Muscle map (AI focus picker, Progress)
+  bodyMap: {
+    front: "Front",
+    rear: "Rear",
+    pickHint: "Tap a muscle to pick the focus",
+    mixSummary: "Mixed: spread across the whole body",
+  },
+
+  // Quick actions (the floating chevron button)
   quick: {
     title: "What's next?",
     startWorkout: "Start workout",
@@ -509,6 +517,11 @@ export default {
     logFirstWorkout: "Log your first workout to track your progress",
     logWorkout: "Log workout",
     logShort: "Log",
+    mapLess: "Less",
+    mapMore: "More",
+    mapWeak: "Under-trained",
+    mapTapHint: "Tap a muscle to see its sets",
+    mapNoSets: "No sets in this period",
     logAWorkout: "Log a workout",
     selectRoutine: "Select routine",
     noRoutinesYet: "No routines yet.",

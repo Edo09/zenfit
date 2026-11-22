@@ -70,6 +70,7 @@ Radius scale (`global.css`, overrides Tailwind): controls 12–14, panels 20
 | `ChevronStack` / `Peak` / `Watermark` | `ui/chevrons.tsx` | Chevron graphics from the logo geometry |
 | `TopTabs` / `QuickActionButton` | `components/main-nav.tsx` | Top section strip with a sliding chevron peak + account avatar; floating chevron quick-action button |
 | `WeekStrip` | `components/week-strip.tsx` | Mon–Sun, done / today / planned / rest |
+| `BodyMap` | `components/body-map/body-map.tsx` | Front and back muscle figures with six tappable regions |
 
 `Button` variants: `primary` (cobalt), `secondary` (outline), `ghost`,
 `destructive`, `inverse` (white pill, for use on cobalt) and `ai` (violet).
@@ -98,6 +99,31 @@ screen. Their sticky bottom bars add `BOTTOM_CLEARANCE + insets.bottom`;
 scrollable content on the roots uses a flat `pb-28` to clear the floating
 button. The tab order and labels live in `SECTIONS` in `main-nav.tsx`; the
 strip must stay narrow enough for Spanish labels at 360px wide.
+
+## Muscle map
+
+`BodyMap` draws the front and back figures from traced artwork
+(`components/body-map/shapes.ts`), colored from the theme, so it follows light
+and dark. It has exactly six regions (chest, back, shoulders, arms, core,
+legs), the same groups as the AI routine focus options (`RoutineFocusKey`) and
+the Progress muscle data (`MuscleGroup`), so a tap on the map means what the AI
+generator and the Progress numbers already understand. The catalog only tags
+exercises by body part, so there is no finer region than these.
+
+- **AI routines:** the generate sheet (`ai-plan-card.tsx`) uses it as the focus
+  picker. Tapping a muscle toggles its focus; "Mixto" lights the whole body
+  softly. The chips under it are the accessible version of the same choice.
+- **Progress:** `muscles-card.tsx` shows the last 14 or 30 days as a heat map
+  (cobalt ramp, deeper = more sets), amber for under-trained groups, neutral for
+  untrained ones. Tap a muscle for its sets.
+- **Taps:** the SVG takes no touches. One press target sits over each figure
+  and `hit-test.ts` finds the region from the traced outlines, preferring the
+  nearest muscle within a small slop, so thin muscles are easy to hit.
+- **Regenerating:** `shapes.ts` is generated, never hand-edited. Run
+  `python scripts/body-map/trace-body-map.py` (needs numpy and
+  opencv-python-headless). It reads `scripts/body-map/source.png`, and the
+  `REGIONS` table in the script maps traced shape ids to regions; `--debug`
+  writes a numbered overlay for relabeling if the artwork changes.
 
 ## Photography
 

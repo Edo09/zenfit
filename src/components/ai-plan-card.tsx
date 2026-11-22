@@ -2,16 +2,10 @@ import * as Haptics from "expo-haptics";
 import { router, usePathname } from "expo-router";
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useWindowDimensions } from "react-native";
 
-import {
-  AlertDialog,
-  AlertDialogBackdrop,
-  AlertDialogBody,
-  AlertDialogContent,
-  AlertDialogFooter,
-  AlertDialogHeader,
-} from "@/components/ui/alert-dialog";
-import { Button, CapsLabel, Card, Chip, DisplayText, useToast } from "@/src/components/ui";
+import { BodyMap, type BodyRegion } from "@/src/components/body-map/body-map";
+import { Button, CapsLabel, Card, Chip, DisplayText, Sheet, useToast } from "@/src/components/ui";
 import { Icon } from "@/src/components/ui/icon";
 import { useAuth } from "@/src/hooks/use-auth";
 import { useExercises } from "@/src/hooks/use-exercises";
@@ -24,7 +18,7 @@ import {
   type RoutineFocusKey,
 } from "@/src/services/ai-routine";
 import { useColors } from "@/src/theme/colors";
-import { Text, View } from "@/src/tw";
+import { ScrollView, Text, View } from "@/src/tw";
 import type { Profile } from "@/src/types/database";
 import { cn } from "@/src/utils/cn";
 
@@ -75,6 +69,19 @@ export function AIPlanCard({
   const [generating, setGenerating] = useState(false);
   const [confirmVisible, setConfirmVisible] = useState(false);
   const [focus, setFocus] = useState<RoutineFocusKey[]>(["mix"]);
+  const { height: windowHeight } = useWindowDimensions();
+
+  // The six body regions of the map ARE the focus keys of the same name, so a
+  // tap on the map and a tap on a chip are the same action. "Mixto" has no
+  // region of its own: it lights the whole body softly instead.
+  const mixed = focus.includes("mix");
+  const pickedRegions = focus.filter((f): f is BodyRegion => f !== "mix" && f !== "cardio");
+  const mixIntensity: Partial<Record<BodyRegion, number>> = mixed
+    ? { chest: 0.22, back: 0.22, shoulders: 0.22, arms: 0.22, core: 0.22, legs: 0.22 }
+    : {};
+  const focusSummary = focus
+    .map((key) => t(FOCUS_OPTIONS.find((o) => o.key === key)?.labelKey ?? ""))
+    .join(", ");
 
   // "Mixto" spans the whole catalog, so it can't coexist with a body-part
   // pick: choosing it clears the rest, and choosing a part clears it.
@@ -212,16 +219,39 @@ export function AIPlanCard({
         </Button>
       </Card>
 
-      <AlertDialog isOpen={confirmVisible} onClose={() => setConfirmVisible(false)} size="md">
-        <AlertDialogBackdrop />
-        <AlertDialogContent className="bg-surface border-border rounded-3xl gap-4 p-6">
-          <AlertDialogHeader>
-            <DisplayText size={19}>{t("profile.aiConfirmTitle")}</DisplayText>
-          </AlertDialogHeader>
-          <AlertDialogBody className="gap-4">
-            <Text className="text-sm text-content-secondary">
-              {t("profile.aiConfirmMessage")}
-            </Text>
+      <Sheet
+        isOpen={confirmVisible}
+        onClose={() => setConfirmVisible(false)}
+        title={t("profile.aiConfirmTitle")}
+      >
+        <ScrollView
+          style={{ maxHeight: windowHeight * 0.66 }}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+        >
+          <View className="gap-4 pb-2">
+            <Text className="text-sm text-content-secondary">{t("profile.aiConfirmMessage")}</Text>
+
+            <View className="items-center gap-3 py-1">
+              <BodyMap
+                height={224}
+                selected={pickedRegions}
+                intensity={mixIntensity}
+                onPressRegion={(region) => toggleFocus(region)}
+                accessibilityLabel={t("bodyMap.pickHint")}
+              />
+              <Text className="text-center text-sm font-semibold text-content-secondary">
+                {mixed ? t("bodyMap.mixSummary") : focusSummary}
+              </Text>
+              {mixed && (
+                <Text className="text-center text-xs text-content-tertiary">
+                  {t("bodyMap.pickHint")}
+                </Text>
+              )}
+            </View>
+
+            {/* The chips are the same choice as the map, for anyone who can't
+                or would rather not aim at a muscle. */}
             <View className="gap-2">
               <CapsLabel size={10}>{t("profile.aiFocusLabel")}</CapsLabel>
               <View className="flex-row flex-wrap gap-2">
@@ -235,21 +265,22 @@ export function AIPlanCard({
                 ))}
               </View>
             </View>
-          </AlertDialogBody>
-          <AlertDialogFooter className="flex-row gap-2">
-            <View className="flex-1">
-              <Button variant="secondary" onPress={() => setConfirmVisible(false)}>
-                {t("common.cancel")}
-              </Button>
+
+            <View className="flex-row gap-2 pt-1">
+              <View className="flex-1">
+                <Button variant="secondary" onPress={() => setConfirmVisible(false)}>
+                  {t("common.cancel")}
+                </Button>
+              </View>
+              <View className="flex-1">
+                <Button onPress={handleGenerate} loading={generating}>
+                  {t("profile.aiGenerate")}
+                </Button>
+              </View>
             </View>
-            <View className="flex-1">
-              <Button onPress={handleGenerate} loading={generating}>
-                {t("profile.aiGenerate")}
-              </Button>
-            </View>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+          </View>
+        </ScrollView>
+      </Sheet>
     </>
   );
 }
