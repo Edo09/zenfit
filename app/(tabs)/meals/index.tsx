@@ -28,6 +28,7 @@ import { useAuth } from "@/src/hooks/use-auth";
 import { useMeals } from "@/src/hooks/use-meals";
 import { useNutritionPlan } from "@/src/hooks/use-nutrition-plan";
 import { useProfile } from "@/src/hooks/use-profile";
+import { usePullToRefresh } from "@/src/hooks/use-pull-to-refresh";
 import { useRefreshOnFocus } from "@/src/hooks/use-refresh-on-focus";
 import { useSupplementPlan } from "@/src/hooks/use-supplement-plan";
 import { PressableScale, slideEnter } from "@/src/lib/motion";
@@ -52,6 +53,11 @@ import { mealTypeToDiarySlot, visibleItems } from "@/src/utils/nutrition-plan";
 
 type Pane = "plan" | "supplements" | "diary";
 
+// What each part of this tab reads. Refreshed quietly, and only if stale, when
+// the tab regains focus.
+const PLAN_QUERIES = [["nutrition-plan"], ["supplement-plan"]] as const;
+const DIARY_QUERIES = [["meals"]] as const;
+
 /**
  * The Nutrición tab. One pane for a self-serve client — their diary, exactly as
  * it always was — and up to three once a coach assigns something:
@@ -68,8 +74,9 @@ export default function NutritionScreen() {
   const { t } = useTranslation();
   const plan = useNutritionPlan();
   const supplements = useSupplementPlan();
-  useRefreshOnFocus(plan.refresh);
-  useRefreshOnFocus(supplements.refresh);
+  const planPull = usePullToRefresh(plan.refresh, plan.refreshing);
+  const supplementsPull = usePullToRefresh(supplements.refresh, supplements.refreshing);
+  useRefreshOnFocus(PLAN_QUERIES);
 
   const hasPlan = plan.plan != null;
   const hasSupplements = supplements.plan != null;
@@ -137,8 +144,8 @@ export default function NutritionScreen() {
     <View className="flex-1 bg-brand-dark">
       {resolvedPane === "plan" && plan.plan != null ? (
         <Screen
-          refreshing={plan.refreshing}
-          onRefresh={plan.refresh}
+          refreshing={planPull.refreshing}
+          onRefresh={planPull.onRefresh}
           contentContainerClassName="px-5 pt-0 pb-32 gap-3"
         >
           {header}
@@ -153,8 +160,8 @@ export default function NutritionScreen() {
         </Screen>
       ) : resolvedPane === "supplements" && supplements.plan != null ? (
         <Screen
-          refreshing={supplements.refreshing}
-          onRefresh={supplements.refresh}
+          refreshing={supplementsPull.refreshing}
+          onRefresh={supplementsPull.onRefresh}
           contentContainerClassName="px-5 pt-0 pb-32 gap-3"
         >
           {header}
@@ -181,7 +188,8 @@ function DiaryPane({ header }: { header: React.ReactNode }) {
   const { user } = useAuth();
   const { profile } = useProfile(user?.id);
   const { meals, loading, error, refreshing, refresh, removeDiaryItem } = useMeals();
-  useRefreshOnFocus(refresh);
+  const pull = usePullToRefresh(refresh, refreshing);
+  useRefreshOnFocus(DIARY_QUERIES);
 
   // Date navigation. todayKey is recomputed per render so the diary heals
   // itself across midnight (label flips to a date, "›" re-enables).
@@ -281,8 +289,8 @@ function DiaryPane({ header }: { header: React.ReactNode }) {
         contentContainerClassName="px-5 pt-0 pb-32"
         refreshControl={
           <RefreshControl
-            refreshing={refreshing}
-            onRefresh={refresh}
+            refreshing={pull.refreshing}
+            onRefresh={pull.onRefresh}
             tintColor={colors.brandPrimary}
             colors={[colors.brandPrimary]}
             progressBackgroundColor={colors.surface}

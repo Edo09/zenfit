@@ -28,6 +28,7 @@ import {
   useToast,
 } from "@/src/components/ui";
 import { useProgressDashboard } from "@/src/hooks/use-progress-dashboard";
+import { usePullToRefresh } from "@/src/hooks/use-pull-to-refresh";
 import { useRefreshOnFocus } from "@/src/hooks/use-refresh-on-focus";
 import { useRoutines } from "@/src/hooks/use-routines";
 import { useColors } from "@/src/theme/colors";
@@ -35,6 +36,17 @@ import { Pressable, Text, View } from "@/src/tw";
 import { AnimatedView } from "@/src/tw/animated";
 import type { Periodo } from "@/src/utils/progress";
 import type { WorkoutLog } from "@/src/types/database";
+
+// Everything the dashboard reads. Refreshed quietly, and only if stale, when the
+// tab regains focus.
+const PROGRESS_QUERIES = [
+  ["progress"],
+  ["meals"],
+  ["routines"],
+  ["body-measurements"],
+  ["set-logs"],
+  ["program-completion-dates"],
+] as const;
 
 export default function ProgressScreen() {
   const colors = useColors();
@@ -44,7 +56,8 @@ export default function ProgressScreen() {
   const [periodo, setPeriodo] = useState<Periodo>("week");
   const dashboard = useProgressDashboard(periodo);
   const { routines } = useRoutines();
-  useRefreshOnFocus(dashboard.refresh);
+  const pull = usePullToRefresh(dashboard.refresh, dashboard.refreshing);
+  useRefreshOnFocus(PROGRESS_QUERIES);
 
   const [showLogForm, setShowLogForm] = useState(false);
   const [selectedRoutineId, setSelectedRoutineId] = useState<string | null>(null);
@@ -131,8 +144,8 @@ export default function ProgressScreen() {
           showsVerticalScrollIndicator={false}
           refreshControl={
             <RefreshControl
-              refreshing={dashboard.refreshing}
-              onRefresh={dashboard.refresh}
+              refreshing={pull.refreshing}
+              onRefresh={pull.onRefresh}
               tintColor={colors.brandPrimary}
               colors={[colors.brandPrimary]}
               progressBackgroundColor={colors.surface}

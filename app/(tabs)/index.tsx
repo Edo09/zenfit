@@ -21,6 +21,7 @@ import { useAuth } from "@/src/hooks/use-auth";
 import { useMeals } from "@/src/hooks/use-meals";
 import { useProfile } from "@/src/hooks/use-profile";
 import { useProgress } from "@/src/hooks/use-progress";
+import { usePullToRefresh } from "@/src/hooks/use-pull-to-refresh";
 import { useRefreshOnFocus } from "@/src/hooks/use-refresh-on-focus";
 import { useRoutines } from "@/src/hooks/use-routines";
 import { enterFade } from "@/src/lib/motion";
@@ -41,6 +42,9 @@ import { dayLabel } from "@/src/utils/day-label";
 import { MEAL_SLOTS, suggestedSlot } from "@/src/utils/meal-slots";
 import { mondayOf, weekDayDots, weeklyStreak } from "@/src/utils/progress";
 import { estimateMinutes, pickUpNext, totalSets } from "@/src/utils/up-next";
+
+// What Home reads. Refreshed quietly, and only if stale, when the tab regains focus.
+const HOME_QUERIES = [["meals"], ["progress"], ["routines"]] as const;
 
 export default function HomeScreen() {
   const colors = useColors();
@@ -111,16 +115,17 @@ export default function HomeScreen() {
   const progressRefresh = progress.refresh;
   const routinesRefresh = routinesData.refresh;
 
-  const refreshAll = React.useCallback(() => {
-    mealsRefresh();
-    progressRefresh();
-    routinesRefresh();
-  }, [mealsRefresh, progressRefresh, routinesRefresh]);
+  // Pull-to-refresh: forced, and awaited so the spinner tracks the real fetch.
+  const refreshAll = React.useCallback(
+    () => Promise.all([mealsRefresh(), progressRefresh(), routinesRefresh()]),
+    [mealsRefresh, progressRefresh, routinesRefresh],
+  );
+  const pull = usePullToRefresh(refreshAll, refreshing);
 
-  // Tab switches don't trigger react-query refetches in RN — refetch
-  // whenever the dashboard regains focus so it reflects changes made
-  // on other tabs.
-  useRefreshOnFocus(refreshAll);
+  // Tabs stay mounted, so coming back paints from cache at once. Refresh in the
+  // background only what has gone stale, so the dashboard still reflects changes
+  // made elsewhere (e.g. by the coach) without a request on every switch.
+  useRefreshOnFocus(HOME_QUERIES);
 
   const displayName =
     (user?.user_metadata?.display_name as string | undefined) ??
@@ -215,8 +220,8 @@ export default function HomeScreen() {
 
   return (
     <Screen
-      refreshing={refreshing}
-      onRefresh={refreshAll}
+      refreshing={pull.refreshing}
+      onRefresh={pull.onRefresh}
       contentContainerClassName="px-0 py-0 pb-28 gap-0"
     >
       <Field underStatusBar={false}>

@@ -16,6 +16,7 @@ import {
   SegmentedControl,
   useToast,
 } from "@/src/components/ui";
+import { usePullToRefresh } from "@/src/hooks/use-pull-to-refresh";
 import { useRefreshOnFocus } from "@/src/hooks/use-refresh-on-focus";
 import { useRoutines } from "@/src/hooks/use-routines";
 import { enterFade, exit, layout, staggered } from "@/src/lib/motion";
@@ -32,6 +33,9 @@ import type { Routine } from "@/src/types/database";
 // apart.
 type Tab = "coach" | "mine";
 
+// What this tab reads. Refreshed quietly, and only if stale, when it regains focus.
+const ROUTINE_QUERIES = [["routines"]] as const;
+
 export default function RoutinesScreen() {
   const colors = useColors();
   const { t } = useTranslation();
@@ -39,7 +43,8 @@ export default function RoutinesScreen() {
   const { routines, assignedRoutines, myRoutines, loading, error, refreshing, refresh, deleteRoutine } =
     useRoutines();
   const [pendingDelete, setPendingDelete] = useState<Routine | null>(null);
-  useRefreshOnFocus(refresh);
+  const pull = usePullToRefresh(refresh, refreshing);
+  useRefreshOnFocus(ROUTINE_QUERIES);
 
   const hasAssigned = assignedRoutines.length > 0;
 
@@ -113,8 +118,8 @@ export default function RoutinesScreen() {
         itemLayoutAnimation={Platform.OS !== "web" ? layout() : undefined}
         refreshControl={
           <RefreshControl
-            refreshing={refreshing}
-            onRefresh={refresh}
+            refreshing={pull.refreshing}
+            onRefresh={pull.onRefresh}
             tintColor={colors.brandPrimary}
             colors={[colors.brandPrimary]}
             progressBackgroundColor={colors.surface}

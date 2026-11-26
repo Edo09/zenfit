@@ -153,14 +153,20 @@ export function useProgressDashboard(periodo: Periodo) {
   const progressRefresh = progress.refresh;
   const mealsRefresh = mealsData.refresh;
   const routinesRefresh = routinesData.refresh;
-  const refresh = useCallback(() => {
-    progressRefresh();
-    mealsRefresh();
-    routinesRefresh();
-    queryClient.invalidateQueries({ queryKey: ["body-measurements"] });
-    queryClient.invalidateQueries({ queryKey: ["set-logs"] });
-    queryClient.invalidateQueries({ queryKey: ["program-completion-dates"] });
-  }, [progressRefresh, mealsRefresh, routinesRefresh, queryClient]);
+  // Settles when every query has refetched, so a pull-to-refresh spinner can
+  // track the real work.
+  const refresh = useCallback(
+    () =>
+      Promise.all([
+        progressRefresh(),
+        mealsRefresh(),
+        routinesRefresh(),
+        queryClient.invalidateQueries({ queryKey: ["body-measurements"] }),
+        queryClient.invalidateQueries({ queryKey: ["set-logs"] }),
+        queryClient.invalidateQueries({ queryKey: ["program-completion-dates"] }),
+      ]),
+    [progressRefresh, mealsRefresh, routinesRefresh, queryClient],
+  );
 
   /** Quick weight log. Writes profiles.weight_kg through the offline-first
    *  profile upsert; once migration A is applied, a DB trigger mirrors it
