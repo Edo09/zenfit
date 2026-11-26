@@ -7,6 +7,7 @@ import { AuthHeader } from "@/src/components/auth-header";
 import { Button, Input, Screen } from "@/src/components/ui";
 import { useAuth } from "@/src/hooks/use-auth";
 import { Text, View } from "@/src/tw";
+import { signUpErrorMessage } from "@/src/utils/auth-error";
 
 export default function Register() {
   const { t } = useTranslation();
@@ -50,8 +51,8 @@ export default function Register() {
         return;
       }
       router.replace("/(tabs)");
-    } catch {
-      setFormError(t("common.somethingWentWrong"));
+    } catch (e) {
+      setFormError(signUpErrorMessage(e, t));
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
     } finally {
       setLoading(false);

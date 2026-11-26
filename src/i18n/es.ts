@@ -55,6 +55,11 @@ export default {
     fitnessCompanion: "Tu compañero fitness",
     createAccount: "Crea tu cuenta",
     invalidCredentials: "Correo o contraseña inválidos",
+    // Rechazos al registrarse (src/utils/auth-error.ts)
+    errorRateLimited: "Demasiados intentos. Espera unos minutos e inténtalo de nuevo.",
+    errorEmailRejected: "Ese correo no se puede usar para registrarse.",
+    errorWeakPassword: "Esa contraseña es muy fácil de adivinar. Elige otra.",
+    errorAlreadyRegistered: "Ya existe una cuenta con ese correo. Prueba a iniciar sesión.",
     offlineLogin: "Necesitas conexión a internet para iniciar sesión",
     showPassword: "Mostrar contraseña",
     hidePassword: "Ocultar contraseña",
