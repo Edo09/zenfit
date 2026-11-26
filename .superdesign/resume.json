@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "targets": {
+    "/": {
+      "targetKind": "existing-ui",
+      "projectId": "ec11c8b3-1c20-440d-a811-38bce2c00e35",
+      "activeDraftId": "8b3cc293-23d7-44a1-9e2f-a6eace352bf1",
+      "designSystemPath": ".superdesign/design-system.md",
+      "referenceIds": [
+        "d9fbc48e-c2fe-48da-928a-fb52b56e6283",
+        "brand-zyron-logo-horizontal-es.svg"
+      ],
+      "brandAssets": {
+        "logo": {
+          "assetKey": "brand-zyron-logo-horizontal-es.svg",
+          "url": "https://vgbujcuwptvheqijyjbe.supabase.co/storage/v1/object/public/hmac-uploads/projects/ec11c8b3-1c20-440d-a811-38bce2c00e35/brand-assets/brand-zyron-logo-horizontal-es.svg/zyron-logo-horizontal-es.svg",
+          "sourcePath": ".superdesign/brand/zyron-logo-horizontal-es.svg"
+        }
+      },
+      "contextFiles": [
+        ".superdesign/design-system.md",
+        "app/(tabs)/index.tsx",
+        "src/components/workout-carousel.tsx",
+        "src/components/coach-routine-card.tsx",
+        "src/components/ai-plan-card.tsx:181",
+        "src/components/stat-card.tsx",
+        ".superdesign/context/home-copy-es.md"
+      ],
+      "fingerprints": {
+        ".superdesign/design-system.md": "a2336dcfa6d0163f460eb394507cfde9c493992fa2e61e213b3f4e1c1158876f",
+        "app/(tabs)/index.tsx": "389ecfb14143bd526c508a3375c0076e58e2ca88d8116e0dee823fd2628c9190",
+        "src/components/workout-carousel.tsx": "6dd19ec3e3ccc59c4b5b0714e36018ac2f4103a5e752663c35c50680b5b4722a",
+        "src/components/coach-routine-card.tsx": "8bf0df1cf78fb505d074322d97354149826c36fbb3ef896c7f62a7f52431843d",
+        "src/components/ai-plan-card.tsx": "f7056bff779fdc44f70ad5a838783dc1164c0563a2bb304de10b08164dd5376b",
+        "src/components/stat-card.tsx": "354b14f91b2eb7840a3f3c3e8b78720b163fc4f33377d3e2051eff89fa532423",
+        ".superdesign/context/home-copy-es.md": "9b49efd2d5ffde67bc15ac1337008f46a63e0ea727b57d1a2c988e06d52602a3"
+      },
+      "components": [],
+      "drafts": {
+        "8b3cc293-23d7-44a1-9e2f-a6eace352bf1": {
+          "title": "Inicio — ZYRON redesign",
+          "visualDirection": "ZYRON mockup look: black canvas, graphite cards, ZYRON blue; real Home features remapped (tiles, hero routine, meta semanal, carousel+AI, combustible, actividad); flush tab bar",
+          "model": "claude-sonnet-5",
+          "currentVersion": 3,
+          "notes": "v2 = unicode-escape fix (direct edit), v3 = dark push-up hero photo (direct edit)"
+        },
+        "549187a7-1931-460a-890d-77cda1fbc540": {
+          "title": "Current Home (baseline) — DISCARDED",
+          "visualDirection": "failed reproduction: truncated by model and contaminated by project-level design system; not ground truth, do not use",
+          "currentVersion": 1
+        }
+      },
+      "mockupReferenceIds": {
+        "01_Inicio": "d9fbc48e-c2fe-48da-928a-fb52b56e6283",
+        "02_Rutina": "afe5b7df-63a6-49e0-a962-0ced21825eb3",
+        "03_Ejercicio": "1059a605-2801-4ca8-83c6-17c666ee8b1c",
+        "04_Progreso": "c7a6b4c1-5f85-4c21-ac5d-7da561623349",
+        "05_Nutricion": "e091db32-fe96-4103-b617-b3506d663ced",
+        "06_Perfil": "fec24f10-88c1-42fd-8272-1e265a76438a"
+      },
+      "updatedAt": "2026-10-02T20:35:17.803094+00:00"
+    }
+  }
+}

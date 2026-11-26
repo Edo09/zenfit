@@ -46,3 +46,5 @@ app-example
 
 .vscode/mcp.json
 .ignore
+# Superdesign temp files
+.superdesign/tmp/
