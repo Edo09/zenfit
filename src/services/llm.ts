@@ -1,168 +1,99 @@
-// Shared LLM access: Groq primary, Gemini fallback. Both return the raw
-// JSON string from a system+user prompt pair (response constrained to JSON).
+import {
+  FunctionsFetchError,
+  FunctionsHttpError,
+  FunctionsRelayError,
+} from "@supabase/supabase-js";
 
-const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
-const GROQ_MODEL = "openai/gpt-oss-120b";
-const GROQ_VISION_MODEL = "qwen/qwen3.6-27b";
-const GEMINI_MODEL = "gemini-3.6-flash";
+import { supabase } from "@/src/utils/supabase";
+
+// Shared LLM access through the ai-complete Edge Function
+// (supabase/functions/ai-complete). The function holds the Groq/Gemini keys
+// as secrets — they are not in the app bundle — checks the caller is signed
+// in, applies a per-user quota, and returns the model's JSON already parsed.
+// Deploy steps and secrets: docs/AI_PROXY.md.
 
 export type ImageInput = { base64: string; mimeType: string };
 
-async function callGroq(system: string, user: string): Promise<string> {
-  const apiKey = process.env.EXPO_PUBLIC_GROQ_API_KEY;
-  if (!apiKey) throw new Error("Missing EXPO_PUBLIC_GROQ_API_KEY");
+/** Why an AI call failed, so screens can say what happened (and skip a
+ *  retry that would fail the same way). */
+export type AiErrorKind =
+  | "too_large" // 413: the prompt or the photo is over the function's cap
+  | "rate_limited" // 429: the user's hourly/daily quota is spent
+  | "unavailable" // 503/404 or a relay error: quota migration missing or function not deployed
+  | "offline" // the request never reached the function
+  | "failed"; // anything else: the model call failed, bad output, auth
 
-  const res = await fetch(GROQ_URL, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${apiKey}`,
-    },
-    body: JSON.stringify({
-      model: GROQ_MODEL,
-      response_format: { type: "json_object" },
-      temperature: 0.7,
-      messages: [
-        { role: "system", content: system },
-        { role: "user", content: user },
-      ],
-    }),
-  });
+export class AiError extends Error {
+  readonly kind: AiErrorKind;
 
-  if (!res.ok) {
-    const body = await res.text().catch(() => "");
-    throw new Error(`Groq API error ${res.status}: ${body.slice(0, 200)}`);
+  constructor(kind: AiErrorKind, message: string) {
+    super(message);
+    this.name = "AiError";
+    this.kind = kind;
   }
-
-  const data = await res.json();
-  const content = data?.choices?.[0]?.message?.content;
-  if (typeof content !== "string") throw new Error("Empty Groq response");
-  return content;
 }
 
-async function callGroqVision(
-  system: string,
-  user: string,
-  image: ImageInput
-): Promise<string> {
-  const apiKey = process.env.EXPO_PUBLIC_GROQ_API_KEY;
-  if (!apiKey) throw new Error("Missing EXPO_PUBLIC_GROQ_API_KEY");
+export const aiErrorKind = (e: unknown): AiErrorKind =>
+  e instanceof AiError ? e.kind : "failed";
 
-  const res = await fetch(GROQ_URL, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${apiKey}`,
-    },
-    body: JSON.stringify({
-      model: GROQ_VISION_MODEL,
-      response_format: { type: "json_object" },
-      temperature: 0.4,
-      messages: [
-        { role: "system", content: system },
-        {
-          role: "user",
-          content: [
-            { type: "text", text: user },
-            {
-              type: "image_url",
-              image_url: { url: `data:${image.mimeType};base64,${image.base64}` },
-            },
-          ],
-        },
-      ],
-    }),
-  });
+/** False when another attempt right away would fail the same way. */
+export const isAiRetryable = (e: unknown): boolean => {
+  const kind = aiErrorKind(e);
+  return kind === "failed" || kind === "offline";
+};
 
-  if (!res.ok) {
-    const body = await res.text().catch(() => "");
-    throw new Error(`Groq vision API error ${res.status}: ${body.slice(0, 200)}`);
-  }
+const KIND_BY_STATUS: Record<number, AiErrorKind> = {
+  404: "unavailable",
+  413: "too_large",
+  429: "rate_limited",
+  503: "unavailable",
+};
 
-  const data = await res.json();
-  const content = data?.choices?.[0]?.message?.content;
-  if (typeof content !== "string") throw new Error("Empty Groq vision response");
-  return content;
-}
-
-async function callGemini(
-  system: string,
-  user: string,
-  image?: ImageInput
-): Promise<string> {
-  const apiKey = process.env.EXPO_PUBLIC_GEMINI_API_KEY;
-  if (!apiKey) throw new Error("Missing EXPO_PUBLIC_GEMINI_API_KEY");
-
-  const parts: Record<string, unknown>[] = [{ text: user }];
-  if (image != null) {
-    parts.push({ inline_data: { mime_type: image.mimeType, data: image.base64 } });
-  }
-
-  const body = JSON.stringify({
-    systemInstruction: { parts: [{ text: system }] },
-    contents: [{ role: "user", parts }],
-    generationConfig: { responseMimeType: "application/json", temperature: 0.7 },
-  });
-
-  // Standard Gemini API keys (AIza...) use generativelanguage.googleapis.com;
-  // Vertex AI express-mode keys use aiplatform.googleapis.com. Try both.
-  const endpoints = [
-    `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${apiKey}`,
-    `https://aiplatform.googleapis.com/v1/publishers/google/models/${GEMINI_MODEL}:generateContent?key=${apiKey}`,
-  ];
-
-  let lastError = "";
-  for (const url of endpoints) {
-    const res = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body,
-    });
-    if (!res.ok) {
-      lastError = `Gemini API error ${res.status}: ${(await res.text().catch(() => "")).slice(0, 200)}`;
-      if (res.status === 401 || res.status === 403 || res.status === 400) continue;
-      throw new Error(lastError);
+async function invoke(body: {
+  system: string;
+  user: string;
+  image?: ImageInput;
+}): Promise<unknown> {
+  const { data, error } = await supabase.functions.invoke("ai-complete", { body });
+  if (error) {
+    let reason = error.message;
+    let kind: AiErrorKind = "failed";
+    if (error instanceof FunctionsFetchError) {
+      kind = "offline";
+    } else if (error instanceof FunctionsRelayError) {
+      // The gateway answered instead of the function (not deployed, boot error).
+      kind = "unavailable";
+    } else if (error instanceof FunctionsHttpError) {
+      const res = error.context as Response;
+      kind = KIND_BY_STATUS[res.status] ?? "failed";
+      const payload = await res.json().catch(() => null);
+      if (typeof payload?.error === "string") reason = payload.error;
     }
-    const data = await res.json();
-    const content = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-    if (typeof content !== "string") throw new Error("Empty Gemini response");
-    return content;
+    throw new AiError(kind, `AI request failed: ${reason}`);
   }
-  throw new Error(lastError || "Gemini call failed");
+  if (data == null || typeof data !== "object" || !("result" in data)) {
+    throw new AiError("failed", "AI returned invalid JSON");
+  }
+  return data.result;
 }
 
-/** Groq first, Gemini on any failure. Returns parsed JSON. */
+/** Text prompt → parsed JSON (Groq first, Gemini fallback, server-side). */
 export async function completeJSON(system: string, user: string): Promise<unknown> {
-  let content: string;
-  try {
-    content = await callGroq(system, user);
-  } catch (groqError) {
-    console.warn("Groq failed, falling back to Gemini:", groqError);
-    content = await callGemini(system, user);
-  }
-  try {
-    return JSON.parse(content);
-  } catch {
-    throw new Error("AI returned invalid JSON");
-  }
+  return invoke({ system, user });
 }
 
-/** Vision variant: Groq qwen3.6-27b first, Gemini on any failure. */
+/** Vision variant: text + photo → parsed JSON (Gemini first, Groq vision
+ *  fallback, server-side). */
 export async function completeJSONWithImage(
   system: string,
   user: string,
-  image: ImageInput
+  image: ImageInput,
 ): Promise<unknown> {
-  let content: string;
-  try {
-    content = await callGroqVision(system, user, image);
-  } catch (groqError) {
-    console.warn("Groq vision failed, falling back to Gemini:", groqError);
-    content = await callGemini(system, user, image);
-  }
-  try {
-    return JSON.parse(content);
-  } catch {
-    throw new Error("AI returned invalid JSON");
-  }
+  // Only the pixels and their type go over the wire: callers hand in picked
+  // photos that also carry a local file uri.
+  return invoke({
+    system,
+    user,
+    image: { base64: image.base64, mimeType: image.mimeType },
+  });
 }

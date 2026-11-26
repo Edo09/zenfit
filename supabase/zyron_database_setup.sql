@@ -43,6 +43,7 @@
 --   [31] 20260826120100_realtime_coach_routines.sql  (zenfit only)
 --   [32] 20260827120000_routine_templates.sql  (zenfit only)
 --   [33] 20260925120000_plan_edits_keep_history.sql  (hokage-coaching-app only)
+--   [34] 20261126120000_ai_request_quota.sql  (zenfit only)
 --
 -- Four of these exist only in hokage-coaching-app, but the live database has
 -- them and Zyron must match it: 20260723120000 adds exercises.instructions_en/_es,
@@ -53,6 +54,10 @@
 -- they are NOT copied (224 catalog exercises come from the migrations).
 -- zenfit/supabase/migrations itself still lacks those four files, so until
 -- they are copied there, rebuilding from the repo will NOT reproduce this DB.
+--
+-- [34] is new and not on the shared project: the quota behind the ai-complete
+-- Edge Function (Zyron's server-side AI proxy, so the Groq/Gemini keys stay out
+-- of the app bundle). It is zenfit-only and IS in zenfit/supabase/migrations.
 --
 -- HOW TO RUN: on a brand-new project only (the base schema is not re-runnable).
 -- Paste the whole file into the SQL editor and run it; if the editor chokes on
@@ -75,10 +80,18 @@
 --      CLI refuses to set SUPABASE_* secrets). Not needed until a Zyron panel
 --      exists; when it does, make create-client set account_type 'coached'
 --      (new profiles here default to 'solo').
---   3. Authentication: keep sign-ups ON (Zyron users register themselves) and
+--   3. Deploy ai-complete (the AI proxy) to THIS project, again with the explicit
+--      ref, and give it the model keys. They are function secrets and never go
+--      in the app, EAS or Vercel; use fresh keys:
+--        supabase functions deploy ai-complete --project-ref <ZYRON_PROJECT_REF>
+--        supabase secrets set GEMINI_API_KEY=... GROQ_API_KEY=... --project-ref <ZYRON_PROJECT_REF>
+--      For the web build also set ALLOWED_ORIGINS (comma-separated, no trailing
+--      slash), e.g. https://<web-domain>,http://localhost:8081 -- the native apps
+--      need none. Details: docs/AI_PROXY.md.
+--   4. Authentication: keep sign-ups ON (Zyron users register themselves) and
 --      configure email confirmation / SMTP and the redirect URLs.
---   4. Create the coach account(s), then:  update public.profiles set role = 'coach' where email = '...';
---   5. Point Zyron at this project: EXPO_PUBLIC_SUPABASE_URL and
+--   5. Create the coach account(s), then:  update public.profiles set role = 'coach' where email = '...';
+--   6. Point Zyron at this project: EXPO_PUBLIC_SUPABASE_URL and
 --      EXPO_PUBLIC_SUPABASE_KEY (this project's anon key) in EAS (preview +
 --      production) and in Vercel for the web export; rebuild. Smoke-test a
 --      sign-up + one screen on the new build BEFORE running the Hokage
@@ -5145,6 +5158,144 @@ commit;
 --   select conname, confdeltype from pg_constraint
 --    where conname in ('workout_set_logs_program_exercise_id_fkey',
 --                      'program_exercise_completions_program_exercise_id_fkey');
+
+-- ==========================================================================
+-- [34] 20261126120000_ai_request_quota.sql   (from zenfit)
+-- ==========================================================================
+-- ==========================================================================
+-- Per-user quota for the ai-complete Edge Function (Zyron's AI: meal
+-- estimates from a name or a photo, the AI routine generator, the weekly
+-- progress insight).
+--
+-- The model keys live only in the function, but any signed-in client can
+-- still call it; this caps what one account can spend. One row = one
+-- accepted request. The function calls take_ai_quota() with the caller's
+-- JWT before every model call and answers 429 when it returns false.
+--
+-- ai_requests has RLS on, no policies and no grants for clients: they cannot
+-- read, forge or delete rows. Two security-definer functions touch it:
+--   take_ai_quota()            acts for auth.uid(), the caller, and prunes
+--                              that user's rows older than a day. A client
+--                              calling it directly only uses up their own
+--                              quota.
+--   refund_ai_quota_for(uuid)  service_role ONLY. ai-complete calls it when
+--                              the model call fails (providers down, key
+--                              missing), so an outage doesn't use up quota.
+--                              It must stay out of clients' reach: a client
+--                              could otherwise refund every request and never
+--                              run out. Removes the user's newest request
+--                              from the last 10 minutes, the one the failed
+--                              call took (a concurrent call's row is
+--                              interchangeable: only the count matters).
+--
+-- Limits: 30 requests per hour, 100 per day, per user. To change them,
+-- replace take_ai_quota() with new constants.
+--
+-- Same quota as Hokage's (20260926140000_ai_request_quota.sql, plus the
+-- service-role refund Hokage later moved to), without its meal-registration
+-- pieces. Hokage's earlier client-callable refund_ai_quota() is deliberately
+-- not ported: it is exactly the hole described above.
+--
+-- Additive, idempotent. Run in the SQL editor of the ZYRON project before
+-- deploying ai-complete (the function refuses every request until this
+-- exists).
+-- ==========================================================================
+
+begin;
+
+create table if not exists public.ai_requests (
+  id bigint generated always as identity primary key,
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  created_at timestamptz not null default now()
+);
+create index if not exists idx_ai_requests_user_created
+  on public.ai_requests(user_id, created_at);
+
+alter table public.ai_requests enable row level security;
+revoke all on public.ai_requests from anon, authenticated;
+
+create or replace function public.take_ai_quota()
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_uid       uuid := auth.uid();
+  v_last_hour int;
+  v_last_day  int;
+begin
+  if v_uid is null then
+    return false;
+  end if;
+
+  -- One user's concurrent calls take turns, so a burst can't overshoot.
+  perform pg_advisory_xact_lock(hashtext('ai_quota:' || v_uid::text));
+
+  delete from public.ai_requests
+   where user_id = v_uid and created_at < now() - interval '1 day';
+
+  select count(*) filter (where created_at > now() - interval '1 hour'), count(*)
+    into v_last_hour, v_last_day
+    from public.ai_requests
+   where user_id = v_uid;
+
+  if v_last_hour >= 30 or v_last_day >= 100 then
+    return false;
+  end if;
+
+  insert into public.ai_requests (user_id) values (v_uid);
+  return true;
+end;
+$$;
+
+create or replace function public.refund_ai_quota_for(p_user_id uuid)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_id bigint;
+begin
+  if p_user_id is null then
+    return false;
+  end if;
+
+  select id into v_id
+    from public.ai_requests
+   where user_id = p_user_id
+     and created_at > now() - interval '10 minutes'
+   order by created_at desc, id desc
+   limit 1;
+
+  if v_id is null then
+    return false;
+  end if;
+
+  delete from public.ai_requests where id = v_id;
+  return true;
+end;
+$$;
+
+revoke all     on function public.take_ai_quota() from public, anon;
+grant  execute on function public.take_ai_quota() to authenticated;
+
+revoke all     on function public.refund_ai_quota_for(uuid) from public, anon, authenticated;
+grant  execute on function public.refund_ai_quota_for(uuid) to service_role;
+
+-- PostgREST: pick up the new functions (sent on commit).
+notify pgrst, 'reload schema';
+
+commit;
+
+-- Verify:
+--   select proname from pg_proc
+--    where proname in ('take_ai_quota', 'refund_ai_quota_for');                       -- 2 rows
+--   select has_function_privilege('authenticated', 'public.take_ai_quota()', 'execute');            -- true
+--   select has_function_privilege('authenticated', 'public.refund_ai_quota_for(uuid)', 'execute');  -- false
+--   select has_function_privilege('service_role',  'public.refund_ai_quota_for(uuid)', 'execute');  -- true
+--   select has_table_privilege('authenticated', 'public.ai_requests', 'select');                    -- false
 
 -- ==========================================================================
 -- ZYRON STANDALONE — this project serves Zyron only.
